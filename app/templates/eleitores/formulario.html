@@ -64,7 +64,15 @@
             <div class="col-12">
                 <p class="form-secao-titulo mb-0">Localização</p>
             </div>
-            <div class="col-12">
+            <div class="col-md-4">
+                <label class="form-label" for="cep">CEP</label>
+                <!-- Sem name: nunca enviado ao servidor nem salvo (Eleitor
+                     não tem coluna cep) — só dispara a busca automática do
+                     endereço abaixo, igual ao link público de atendimento. -->
+                <input class="form-control" id="cep" inputmode="numeric" placeholder="00000-000" maxlength="9">
+                <div class="form-text" id="cep-mensagem"></div>
+            </div>
+            <div class="col-md-8">
                 <label class="form-label" for="endereco">Endereço</label>
                 <input class="form-control" id="endereco" name="endereco" value="{{ eleitor.endereco if eleitor and eleitor.endereco else '' }}" maxlength="255">
             </div>
@@ -118,6 +126,59 @@
             campo.value = formatarTelefone(campo.value);
         });
     });
+})();
+
+(function () {
+    // Busca automática pelo CEP (ViaCEP, serviço público gratuito,
+    // consultado direto do navegador — nenhum dado sai do servidor do
+    // SIGAB para isso), mesmo mecanismo do link público de atendimento
+    // (app/templates/cidadao/formulario.html). Preenche endereço/bairro/
+    // cidade sempre que um CEP de 8 dígitos novo é digitado — como este
+    // formulário tem um único campo de endereço (sem logradouro/número
+    // separados), o campo é preenchido só com o logradouro; quem está
+    // cadastrando completa o número na sequência. Erro de rede ou CEP
+    // não encontrado nunca travam o formulário.
+    var campoCep = document.getElementById('cep');
+    var mensagemCep = document.getElementById('cep-mensagem');
+    var campoEndereco = document.getElementById('endereco');
+    var ultimoCepBuscado = null;
+
+    function somenteDigitosCep(valor) {
+        return (valor || '').replace(/\D/g, '');
+    }
+
+    function buscarPorCep() {
+        var cep = somenteDigitosCep(campoCep.value);
+        if (cep.length !== 8 || cep === ultimoCepBuscado) {
+            return;
+        }
+        ultimoCepBuscado = cep;
+        mensagemCep.textContent = 'Buscando endereço...';
+        mensagemCep.className = 'form-text text-muted';
+
+        fetch('https://viacep.com.br/ws/' + cep + '/json/')
+            .then(function (resposta) { return resposta.ok ? resposta.json() : { erro: true }; })
+            .then(function (dados) {
+                if (dados.erro) {
+                    mensagemCep.textContent = 'CEP não encontrado — preencha o endereço manualmente.';
+                    mensagemCep.className = 'form-text text-muted';
+                    return;
+                }
+                campoEndereco.value = dados.logradouro || '';
+                document.getElementById('bairro').value = dados.bairro || '';
+                document.getElementById('cidade').value = dados.localidade || '';
+                mensagemCep.textContent = '✓ Endereço preenchido automaticamente.';
+                mensagemCep.className = 'form-text text-success fw-semibold';
+                campoEndereco.focus();
+                campoEndereco.setSelectionRange(campoEndereco.value.length, campoEndereco.value.length);
+            })
+            .catch(function () {
+                mensagemCep.textContent = '';
+            });
+    }
+
+    campoCep.addEventListener('input', buscarPorCep);
+    campoCep.addEventListener('blur', buscarPorCep);
 })();
 </script>
 {% endblock %}
