@@ -41,14 +41,16 @@ CARDS_DASHBOARD = {
     "bloco_notas": {"rotulo": "Bloco de notas do gabinete", "padrao": False},
 }
 
-# Cards cujo conteúdo pode crescer bastante (lista de aniversariantes,
-# texto do bloco de notas, status com muitas categorias) — únicos que
-# aceitam um tamanho de exibição (ver Gabinete.dashboard_cards_tamanho).
-# Os demais (ex.: Próximos compromissos, Demandas cadastradas no dia)
-# sempre acompanham o próprio conteúdo, sem limite de altura — de
-# propósito, para não esconder compromissos/demandas atrás de uma
-# rolagem sem a pessoa perceber.
-CARDS_COM_TAMANHO_AJUSTAVEL = ["bloco_notas", "aniversariantes", "demandas_por_status"]
+# Todo card aceita escolher um tamanho de exibição (ver Gabinete.
+# dashboard_cards_tamanho) — "compacto" sempre impõe um teto de altura
+# com rolagem; "padrão" e "expandido" têm efeito por card (ver
+# app/templates/dashboard/index.html): num card que hoje já cresce
+# livremente com o conteúdo (ex.: Próximos compromissos, Demandas
+# cadastradas no dia), os dois continuam sem limite de altura — só
+# "compacto" muda alguma coisa ali, de propósito, para nunca esconder um
+# compromisso/demanda atrás de uma rolagem sem a pessoa ter escolhido
+# isso. Mesma lista de CARDS_DASHBOARD — nenhum card de fora dela.
+CARDS_COM_TAMANHO_AJUSTAVEL = list(CARDS_DASHBOARD.keys())
 TAMANHOS_CARDS_OPCOES = ["compacto", "padrao", "expandido"]
 TAMANHO_CARDS_PADRAO = "padrao"
 

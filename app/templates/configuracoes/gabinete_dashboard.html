@@ -31,9 +31,11 @@
         <div class="card-header">Tamanho de exibição</div>
         <div class="card-body p-4">
             <p class="text-muted small mb-3">
-                Para os cards cujo conteúdo pode crescer bastante — escolha mais espaço para o que esse
-                gabinete usa mais, ou menos para o que usa pouco. Os demais cards sempre acompanham o
-                próprio conteúdo, sem limite de altura.
+                Escolha "Compacto" para os cards que esse gabinete usa pouco (mostra menos e passa a ter
+                rolagem) ou "Expandido" para dar mais destaque ao que usa mais. "Padrão" é como o
+                dashboard já vinha funcionando — em cards cujo conteúdo não costumava ter limite de altura
+                (ex.: Próximos compromissos), "Padrão" e "Expandido" continuam sem limite nenhum; só
+                "Compacto" muda alguma coisa nesses.
             </p>
             {% set rotulo_tamanho = {'compacto': 'Compacto', 'padrao': 'Padrão', 'expandido': 'Expandido'} %}
             <div class="row g-3">

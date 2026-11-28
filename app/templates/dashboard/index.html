@@ -1,12 +1,25 @@
 {% extends 'shared/base.html' %}
 {% block conteudo %}
-{# Tamanho escolhido por gabinete para os cards que suportam esse ajuste
-   (ver Configurações > Gabinete > Personalização do Dashboard) —
-   "padrao" quando a pessoa nunca mexeu nisso. Linhas do textarea do
-   bloco de notas e altura máxima (com rolagem) dos demais. #}
+{# Tamanho escolhido por gabinete para cada card (ver Configurações >
+   Gabinete > Personalização do Dashboard) — "padrao" quando a pessoa
+   nunca mexeu nisso. "compacto" sempre impõe um teto de altura com
+   rolagem. Nos cards que já cresciam livremente com o conteúdo antes
+   desta opção existir (Demandas de hoje, Demandas cadastradas no dia,
+   Atenção do gabinete, Próximos compromissos, Atalho para Relatórios,
+   Demandas urgentes), "padrao" e "expandido" continuam sem limite de
+   altura — só "compacto" muda algo ali, de propósito, pra nunca
+   esconder uma demanda/compromisso atrás de uma rolagem sem a pessoa
+   ter escolhido isso. Bloco de notas/Aniversariantes/Demandas por
+   status já tinham um teto mesmo no "padrao"; aqui "expandido" vira
+   sinônimo de "sem limite nenhum" (antes era só um teto maior). #}
 {% set linhas_bloco_notas = {'compacto': 4, 'padrao': 8, 'expandido': 14} %}
-{% set altura_aniversariantes = {'compacto': '140px', 'padrao': '210px', 'expandido': '400px'} %}
-{% set altura_demandas_por_status = {'compacto': '140px', 'padrao': '220px', 'expandido': '400px'} %}
+{% set altura_aniversariantes = {'compacto': '140px', 'padrao': '210px'} %}
+{% set altura_demandas_por_status = {'compacto': '140px', 'padrao': '220px'} %}
+{% set altura_compacta = {
+    'urgentes': '160px', 'demandas_hoje': '160px', 'cadastradas_hoje': '160px',
+    'atencao_gabinete': '100px', 'proximos_compromissos': '160px', 'atalho_relatorios': '100px',
+} %}
+{% macro estilo_card_body(chave) %}{% if tamanhos.get(chave) == 'compacto' %}style="max-height: {{ altura_compacta[chave] }}; overflow-y: auto;"{% endif %}{% endmacro %}
 <p class="text-muted mb-4">Visão geral do gabinete.</p>
 
 <div class="row g-3">
@@ -66,7 +79,7 @@
                 <a class="btn btn-sm btn-outline-danger" href="/demandas?prioridade=Urgente">Ver todas ({{ total_demandas_urgentes }})</a>
                 {% endif %}
             </div>
-            <div class="card-body p-0">
+            <div class="card-body p-0" {{ estilo_card_body('urgentes') }}>
                 {% if demandas_urgentes %}
                 <ul class="list-group list-group-flush">
                     {% for demanda in demandas_urgentes %}
@@ -93,7 +106,7 @@
     <div class="col-12">
         <div class="card h-100">
             <div class="card-header">📅 Demandas de hoje — prazo vence hoje, qualquer prioridade</div>
-            <div class="card-body p-0">
+            <div class="card-body p-0" {{ estilo_card_body('demandas_hoje') }}>
                 {% if demandas_hoje %}
                 {% set prioridade_classes = {
                     'Baixa': 'text-bg-secondary',
@@ -129,7 +142,7 @@
     <div class="col-12">
         <div class="card h-100">
             <div class="card-header">Atenção do gabinete</div>
-            <div class="card-body">
+            <div class="card-body" {{ estilo_card_body('atencao_gabinete') }}>
                 {% if demandas_atrasadas or demandas_prazo_proximo %}
                 <ul class="list-unstyled mb-0">
                     {% if demandas_atrasadas %}
@@ -183,7 +196,8 @@
         {% if cards.aniversariantes %}
         <div class="card">
             <div class="card-header">🎂 Aniversariantes do dia</div>
-            <div class="card-body p-0" style="max-height: {{ altura_aniversariantes.get(tamanhos.aniversariantes, '210px') }}; overflow-y: auto;">
+            {% set altura = altura_aniversariantes.get(tamanhos.aniversariantes) %}
+            <div class="card-body p-0"{% if altura %} style="max-height: {{ altura }}; overflow-y: auto;"{% endif %}>
                 {% if aniversariantes_hoje %}
                 <ul class="list-group list-group-flush">
                     {% for eleitor in aniversariantes_hoje %}
@@ -214,7 +228,7 @@
         {% if cards.cadastradas_hoje %}
         <div class="card">
             <div class="card-header">🗓️ Demandas cadastradas no dia</div>
-            <div class="card-body p-0">
+            <div class="card-body p-0" {{ estilo_card_body('cadastradas_hoje') }}>
                 {% if demandas_cadastradas_hoje %}
                 <div class="table-responsive">
                     <table class="table table-sm table-hover mb-0">
@@ -247,7 +261,7 @@
         {% if cards.proximos_compromissos %}
         <div class="card">
             <div class="card-header">Próximos compromissos</div>
-            <div class="card-body p-0">
+            <div class="card-body p-0" {{ estilo_card_body('proximos_compromissos') }}>
                 {% if proximos_compromissos %}
                 <ul class="list-group list-group-flush">
                     {% for compromisso in proximos_compromissos %}
@@ -277,7 +291,7 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header">📊 Relatórios</div>
-            <div class="card-body">
+            <div class="card-body" {{ estilo_card_body('atalho_relatorios') }}>
                 <div class="d-flex flex-wrap gap-2">
                     <a class="btn btn-outline-secondary btn-sm" href="/relatorios/demandas-por-status">Demandas por status</a>
                     <a class="btn btn-outline-secondary btn-sm" href="/relatorios/demandas-por-categoria">Demandas por categoria</a>
@@ -295,7 +309,8 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header">Demandas por status</div>
-            <div class="card-body" style="max-height: {{ altura_demandas_por_status.get(tamanhos.demandas_por_status, '220px') }}; overflow-y: auto;">
+            {% set altura = altura_demandas_por_status.get(tamanhos.demandas_por_status) %}
+            <div class="card-body"{% if altura %} style="max-height: {{ altura }}; overflow-y: auto;"{% endif %}>
                 {% if total_demandas %}
                 {% set status_classes = {
                     'Protocolado': 'bg-primary',
