@@ -1,0 +1,51 @@
+{% extends 'shared/base.html' %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Google Agenda</h2>
+    <a class="btn btn-outline-secondary" href="/">Voltar</a>
+</div>
+
+{% if flash_message %}
+<div class="alert alert-{{ flash_category }}" role="alert">{% if flash_category == 'success' %}✔ {% endif %}{{ flash_message }}</div>
+{% endif %}
+
+<p class="text-muted mb-4">
+    Conecte uma conta do Google para poder enviar os compromissos da Agenda para o Google Agenda com um
+    clique. A conexão é única para todo o gabinete — qualquer pessoa da equipe poderá enviar compromissos,
+    todos para a mesma agenda.
+</p>
+
+{% if not google_calendar_configurado %}
+<div class="alert alert-warning" role="alert">
+    Esta integração ainda não foi configurada neste servidor. Entre em contato com o suporte.
+</div>
+{% elif gabinete.google_calendar_conectado %}
+<div class="card">
+    <div class="card-body p-4">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Conta conectada</dt>
+            <dd class="col-sm-9">{{ gabinete.google_calendar_email or '-' }}</dd>
+
+            <dt class="col-sm-3">Conectado por</dt>
+            <dd class="col-sm-9">{{ gabinete.google_calendar_conectado_por.nome if gabinete.google_calendar_conectado_por else '-' }}</dd>
+
+            <dt class="col-sm-3">Desde</dt>
+            <dd class="col-sm-9 mb-0">{{ gabinete.google_calendar_conectado_em.strftime('%d/%m/%Y às %H:%M') if gabinete.google_calendar_conectado_em else '-' }}</dd>
+        </dl>
+    </div>
+    <div class="card-footer bg-white text-end">
+        <form method="post" action="/configuracoes/gabinete/google-agenda/desconectar" onsubmit="return confirm('Desconectar o Google Agenda deste gabinete? Compromissos já enviados continuam no Google, mas não poderão mais ser atualizados por aqui até reconectar.');">
+            <button class="btn btn-outline-danger" type="submit">Desconectar</button>
+        </form>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body p-4 text-center">
+        <p>Nenhuma conta Google conectada ainda.</p>
+        <a class="btn btn-primary" href="/configuracoes/gabinete/google-agenda/conectar">Conectar com o Google</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

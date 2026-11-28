@@ -1,3 +1,4 @@
+import secrets
 from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -5,11 +6,16 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app.core.config import TEMPLATES_DIR
+from app.core.config import TEMPLATES_DIR, settings
 from app.core.contexto import ContextoSessao, exigir_perfil, obter_contexto_atual
 from app.core.database import get_db
 from app.core.flash import codificar_flash, decodificar_flash
 from app.services.gabinete_service import CARDS_DASHBOARD, GabineteService
+from app.services.google_calendar_service import (
+    GoogleCalendarError,
+    GoogleCalendarNaoConfiguradoError,
+    GoogleCalendarService,
+)
 from app.services.qrcode_service import QrCodeService
 
 router = APIRouter(prefix="/configuracoes/gabinete", tags=["Cadastros"])
@@ -17,6 +23,13 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
 # Editar dados do próprio gabinete é administrativo — só ADMIN.
 _exigir_admin = exigir_perfil("ADMIN")
+
+
+def _url_absoluta(request: Request, caminho: str) -> str:
+    return str(request.base_url).rstrip("/") + caminho
+
+
+_CAMINHO_CALLBACK_GOOGLE = "/configuracoes/gabinete/google-agenda/callback"
 
 
 def flash_message(
@@ -172,4 +185,89 @@ def link_publico_qrcode(
         content=png,
         media_type="image/png",
         headers={"Content-Disposition": f'{disposicao}; filename="qrcode-atendimento-cidadao.png"'},
+    )
+
+
+@router.get("/google-agenda", response_class=HTMLResponse)
+def google_agenda(request: Request, contexto: ContextoSessao = Depends(_exigir_admin)):
+    resposta = templates.TemplateResponse(
+        request=request,
+        name="configuracoes/gabinete_google_agenda.html",
+        context={
+            "titulo": "Google Agenda",
+            "gabinete": contexto.gabinete,
+            "google_calendar_configurado": settings.google_calendar_configurado,
+            "flash_message": decodificar_flash(request.cookies.get("flash_message")),
+            "flash_category": request.cookies.get("flash_category", "warning"),
+        },
+    )
+    resposta.delete_cookie("flash_message", path="/configuracoes")
+    resposta.delete_cookie("flash_category", path="/configuracoes")
+    return resposta
+
+
+@router.get("/google-agenda/conectar")
+def google_agenda_conectar(request: Request, contexto: ContextoSessao = Depends(_exigir_admin)):
+    destino = "/configuracoes/gabinete/google-agenda"
+    if not settings.google_calendar_configurado:
+        return flash_message(
+            "Integração com o Google Agenda não está configurada neste servidor.", destino=destino
+        )
+    # state: token aleatório guardado na sessão, devolvido pelo Google no
+    # callback — nunca aceitamos um callback cujo state não bata com o que
+    # foi gerado aqui (proteção contra CSRF no fluxo OAuth, igual ao fluxo
+    # padrão recomendado pelo próprio Google).
+    state = secrets.token_urlsafe(32)
+    request.session["google_oauth_state"] = state
+    url = GoogleCalendarService.montar_url_autorizacao(
+        _url_absoluta(request, _CAMINHO_CALLBACK_GOOGLE), state
+    )
+    return RedirectResponse(url, status_code=302)
+
+
+@router.get("/google-agenda/callback")
+def google_agenda_callback(
+    request: Request,
+    code: str = "",
+    state: str = "",
+    error: str = "",
+    db: Session = Depends(get_db),
+    contexto: ContextoSessao = Depends(_exigir_admin),
+):
+    destino = "/configuracoes/gabinete/google-agenda"
+    state_esperado = request.session.pop("google_oauth_state", None)
+    if error:
+        return flash_message("Conexão com o Google cancelada.", destino=destino)
+    if not state or not state_esperado or not secrets.compare_digest(state, state_esperado):
+        return flash_message(
+            "Não foi possível validar a autorização do Google. Tente conectar novamente.",
+            destino=destino,
+        )
+    if not code:
+        return flash_message("O Google não retornou um código de autorização.", destino=destino)
+    try:
+        resultado = GoogleCalendarService.trocar_codigo_por_token(
+            code, _url_absoluta(request, _CAMINHO_CALLBACK_GOOGLE)
+        )
+    except (GoogleCalendarNaoConfiguradoError, GoogleCalendarError) as erro:
+        return flash_message(str(erro), destino=destino)
+    GabineteService.conectar_google_calendar(
+        db, contexto.gabinete, resultado["refresh_token"], resultado["email"], contexto.usuario.id
+    )
+    return flash_message("Google Agenda conectado com sucesso.", "success", destino=destino)
+
+
+@router.post("/google-agenda/desconectar")
+def google_agenda_desconectar(
+    db: Session = Depends(get_db), contexto: ContextoSessao = Depends(_exigir_admin)
+):
+    # Revogação é best-effort (ver GoogleCalendarService.revogar) — mesmo
+    # que o Google não confirme, o gabinete é desconectado localmente de
+    # qualquer forma, para nunca deixar o ADMIN preso sem conseguir trocar
+    # de conta.
+    if contexto.gabinete.google_calendar_refresh_token:
+        GoogleCalendarService.revogar(contexto.gabinete.google_calendar_refresh_token)
+    GabineteService.desconectar_google_calendar(db, contexto.gabinete)
+    return flash_message(
+        "Google Agenda desconectado.", "success", destino="/configuracoes/gabinete/google-agenda"
     )

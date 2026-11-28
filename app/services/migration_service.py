@@ -493,6 +493,45 @@ class MigrationService:
             logger.info("Colunas de personalização do dashboard adicionadas a gabinetes (SQLite local).")
 
     @staticmethod
+    def adicionar_google_calendar() -> None:
+        """Ponte de compatibilidade só para SQLite local — mesmo padrão de
+        adicionar_personalizacao_dashboard() acima. Todas as colunas
+        nascem nulas (nenhum gabinete/compromisso já tem integração
+        configurada). Idempotente: só executa o que ainda não existir."""
+        inspector = inspect(engine)
+        if "gabinetes" in inspector.get_table_names():
+            colunas_gabinetes = {coluna["name"] for coluna in inspector.get_columns("gabinetes")}
+            if "google_calendar_refresh_token" not in colunas_gabinetes:
+                with engine.begin() as conexao:
+                    conexao.execute(
+                        text("ALTER TABLE gabinetes ADD COLUMN google_calendar_refresh_token TEXT")
+                    )
+                    conexao.execute(
+                        text("ALTER TABLE gabinetes ADD COLUMN google_calendar_email VARCHAR(150)")
+                    )
+                    conexao.execute(
+                        text("ALTER TABLE gabinetes ADD COLUMN google_calendar_conectado_em DATETIME")
+                    )
+                    conexao.execute(
+                        text(
+                            "ALTER TABLE gabinetes ADD COLUMN google_calendar_conectado_por_id INTEGER"
+                        )
+                    )
+                logger.info("Colunas de integração Google Agenda adicionadas a gabinetes (SQLite local).")
+
+        if "agenda" in inspector.get_table_names():
+            colunas_agenda = {coluna["name"] for coluna in inspector.get_columns("agenda")}
+            if "google_calendar_event_id" not in colunas_agenda:
+                with engine.begin() as conexao:
+                    conexao.execute(
+                        text("ALTER TABLE agenda ADD COLUMN google_calendar_event_id VARCHAR(255)")
+                    )
+                    conexao.execute(
+                        text("ALTER TABLE agenda ADD COLUMN google_calendar_link VARCHAR(512)")
+                    )
+                logger.info("Colunas de integração Google Agenda adicionadas a agenda (SQLite local).")
+
+    @staticmethod
     def adicionar_integracao_asaas() -> None:
         """Ponte de compatibilidade só para SQLite local que já existia
         antes da Fase 2 (integração de pagamentos com o Asaas) — mesmo

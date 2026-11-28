@@ -1,4 +1,4 @@
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from types import SimpleNamespace
 
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
@@ -14,6 +14,11 @@ from app.models.agenda import Agenda
 from app.services.agenda_csv_service import AgendaCsvService
 from app.services.agenda_service import STATUS_OPCOES, AgendaService
 from app.services.eleitor_service import EleitorService
+from app.services.google_calendar_service import (
+    GoogleCalendarError,
+    GoogleCalendarNaoConfiguradoError,
+    GoogleCalendarService,
+)
 
 router = APIRouter(prefix="/agenda", tags=["Agenda"])
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -320,8 +325,52 @@ def visualizar(
     return templates.TemplateResponse(
         request=request,
         name="agenda/visualizar.html",
-        context={"titulo": compromisso.titulo, "compromisso": compromisso},
+        context={
+            "titulo": compromisso.titulo,
+            "compromisso": compromisso,
+            "google_calendar_conectado": contexto.gabinete.google_calendar_conectado,
+        },
     )
+
+
+@router.post("/{agenda_id}/google-agenda")
+def enviar_google_agenda(
+    agenda_id: int,
+    db: Session = Depends(get_db),
+    contexto: ContextoSessao = Depends(obter_contexto_atual),
+):
+    # Qualquer perfil autenticado do gabinete pode enviar (mesma agenda
+    # compartilhada por toda a equipe, ver Gabinete.
+    # google_calendar_refresh_token) — nunca _exigir_admin aqui, isso é
+    # ação do dia a dia, não configuração administrativa.
+    compromisso = AgendaService.obter_por_id(db, contexto.gabinete_id, agenda_id)
+    if compromisso is None:
+        return flash_message("Compromisso não encontrado.")
+    refresh_token = contexto.gabinete.google_calendar_refresh_token
+    if not refresh_token:
+        return flash_message(
+            "Conecte o Google Agenda em Configurações > Gabinete antes de enviar."
+        )
+    # Google Agenda exige um horário de término — um compromisso sem "fim"
+    # preenchido (campo opcional no formulário) ganha 1h de duração só
+    # para o envio, sem alterar o compromisso salvo no SIGAB.
+    fim = compromisso.fim or (compromisso.inicio + timedelta(hours=1))
+    try:
+        resultado = GoogleCalendarService.criar_ou_atualizar_evento(
+            refresh_token,
+            compromisso.google_calendar_event_id,
+            compromisso.titulo,
+            compromisso.descricao,
+            compromisso.local,
+            compromisso.inicio,
+            fim,
+        )
+    except (GoogleCalendarNaoConfiguradoError, GoogleCalendarError) as erro:
+        return flash_message(str(erro))
+    compromisso.google_calendar_event_id = resultado["id"]
+    compromisso.google_calendar_link = resultado.get("htmlLink")
+    db.commit()
+    return flash_message("Compromisso enviado para o Google Agenda.", "success")
 
 
 @router.get("/{agenda_id}/editar", response_class=HTMLResponse)
@@ -475,5 +524,13 @@ def excluir(
     compromisso = AgendaService.obter_por_id(db, contexto.gabinete_id, agenda_id)
     if compromisso is None:
         return flash_message("Compromisso não encontrado.")
+    # Best-effort (ver GoogleCalendarService.excluir_evento): nunca
+    # bloqueia a exclusão local por uma falha de comunicação com o
+    # Google, só evita deixar um evento órfão na agenda do gabinete
+    # quando a chamada funciona.
+    if compromisso.google_calendar_event_id and contexto.gabinete.google_calendar_refresh_token:
+        GoogleCalendarService.excluir_evento(
+            contexto.gabinete.google_calendar_refresh_token, compromisso.google_calendar_event_id
+        )
     AgendaService.excluir(db, compromisso)
     return flash_message("Compromisso excluído.", "success")

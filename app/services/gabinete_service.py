@@ -379,3 +379,29 @@ class GabineteService:
         db.commit()
         db.refresh(gabinete)
         return gabinete
+
+    @staticmethod
+    def conectar_google_calendar(
+        db: Session, gabinete: Gabinete, refresh_token: str, email: str | None, usuario_id: int
+    ) -> Gabinete:
+        """Conexão por gabinete (não por usuário) — ver docstring de
+        Gabinete.google_calendar_refresh_token. Reconectar (ex.: trocar
+        para outra conta Google) simplesmente sobrescreve os quatro
+        campos; nunca mantém o token antigo junto."""
+        gabinete.google_calendar_refresh_token = refresh_token
+        gabinete.google_calendar_email = email
+        gabinete.google_calendar_conectado_em = agora_operacional()
+        gabinete.google_calendar_conectado_por_id = usuario_id
+        db.commit()
+        db.refresh(gabinete)
+        return gabinete
+
+    @staticmethod
+    def desconectar_google_calendar(db: Session, gabinete: Gabinete) -> Gabinete:
+        gabinete.google_calendar_refresh_token = None
+        gabinete.google_calendar_email = None
+        gabinete.google_calendar_conectado_em = None
+        gabinete.google_calendar_conectado_por_id = None
+        db.commit()
+        db.refresh(gabinete)
+        return gabinete

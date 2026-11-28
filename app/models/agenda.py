@@ -38,3 +38,14 @@ class Agenda(Base):
     status = Column(String(30), default="Agendado")
 
     ref_historico = Column(String(64))
+
+    # Sincronização mão única com o Google Agenda (ver
+    # app/services/google_calendar_service.py) — nulo enquanto este
+    # compromisso nunca foi enviado. Presente = já existe um evento
+    # correspondente no Google Agenda do gabinete; um novo clique em
+    # "Enviar"/"Atualizar" faz PATCH nesse evento (nunca cria um duplicado).
+    # google_calendar_link é só o atalho "Abrir no Google Agenda" exibido
+    # na tela — nunca usado para decidir nada, só google_calendar_event_id
+    # importa para a sincronização em si.
+    google_calendar_event_id = Column(String(255), nullable=True)
+    google_calendar_link = Column(String(512), nullable=True)

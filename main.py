@@ -64,6 +64,7 @@ if settings.is_sqlite:
     MigrationService.adicionar_controle_assinatura()
     MigrationService.adicionar_integracao_asaas()
     MigrationService.adicionar_personalizacao_dashboard()
+    MigrationService.adicionar_google_calendar()
     MigrationService.garantir_gabinete_padrao_local()
 
 # debug=True liga páginas de erro do Starlette com traceback completo (e

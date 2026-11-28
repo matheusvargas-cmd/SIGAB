@@ -118,7 +118,34 @@ class Gabinete(Base):
     nota_dashboard = Column(Text, nullable=True)
     nota_dashboard_atualizada_em = Column(DateTime, nullable=True)
     nota_dashboard_atualizado_por_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
-    nota_dashboard_atualizado_por = relationship("Usuario")
+    nota_dashboard_atualizado_por = relationship(
+        "Usuario", foreign_keys=[nota_dashboard_atualizado_por_id]
+    )
+
+    # Integração Google Agenda (mão única: só SIGAB -> Google, por clique —
+    # ver app/services/google_calendar_service.py). Conexão POR GABINETE
+    # (nunca por usuário): a agenda do vereador é compartilhada com toda a
+    # equipe, então uma única conta Google conectada aqui vale para
+    # qualquer membro que clicar em "Enviar pro Google Agenda". Nulo =
+    # gabinete ainda não conectou nenhuma conta. google_calendar_email é
+    # só exibição (qual conta está conectada) — nunca usado para decidir
+    # nada, só google_calendar_refresh_token importa para a integração
+    # funcionar. O refresh_token nunca expira sozinho (só se revogado pelo
+    # usuário no Google ou por troca de senha) — por isso não guardamos
+    # access_token/expiração aqui: cada envio troca o refresh_token por um
+    # access_token novo na hora (ver GoogleCalendarService.
+    # _obter_access_token), nunca cacheado.
+    google_calendar_refresh_token = Column(Text, nullable=True)
+    google_calendar_email = Column(String(150), nullable=True)
+    google_calendar_conectado_em = Column(DateTime, nullable=True)
+    google_calendar_conectado_por_id = Column(Integer, ForeignKey("usuarios.id"), nullable=True)
+    google_calendar_conectado_por = relationship(
+        "Usuario", foreign_keys=[google_calendar_conectado_por_id]
+    )
+
+    @property
+    def google_calendar_conectado(self) -> bool:
+        return bool(self.google_calendar_refresh_token)
 
     @property
     def assinatura_vencida(self) -> bool:

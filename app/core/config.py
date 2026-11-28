@@ -177,6 +177,20 @@ class Settings(BaseSettings):
     asaas_api_key: str = ""
     asaas_webhook_token: str = ""
 
+    # --- Google Agenda (Google Calendar API) —
+    # app/services/google_calendar_service.py --- Credenciais do projeto
+    # OAuth no Google Cloud Console (tipo "Aplicativo da Web"), nunca de um
+    # gabinete específico — a conexão por gabinete fica em
+    # Gabinete.google_calendar_refresh_token. Sem as duas, a tela de
+    # configuração mostra a integração como indisponível (ver
+    # google_calendar_configurado), nunca um "modo demo".
+    google_client_id: str = ""
+    google_client_secret: str = ""
+
+    @property
+    def google_calendar_configurado(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
     @property
     def asaas_api_url_efetiva(self) -> str:
         if self.asaas_api_url:
