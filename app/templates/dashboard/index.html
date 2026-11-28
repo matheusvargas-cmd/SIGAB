@@ -149,15 +149,16 @@
 </div>
 {% endif %}
 
-{% if cards.bloco_notas or cards.aniversariantes %}
+{% if cards.bloco_notas or cards.aniversariantes or cards.cadastradas_hoje or cards.proximos_compromissos %}
 <div class="row g-3 mt-1 align-items-start">
-    {% if cards.bloco_notas %}
-    <div class="col-lg-6">
-        <div class="card h-100">
+    {% if cards.bloco_notas or cards.aniversariantes %}
+    <div class="col-lg-6 d-flex flex-column gap-3">
+        {% if cards.bloco_notas %}
+        <div class="card">
             <div class="card-header">📝 Bloco de notas do gabinete</div>
             <div class="card-body">
                 <form method="post" action="/nota-dashboard">
-                    <textarea class="form-control" name="conteudo" rows="4" placeholder="Recados da equipe, lembretes rápidos...">{{ gabinete.nota_dashboard or '' }}</textarea>
+                    <textarea class="form-control" name="conteudo" rows="8" placeholder="Recados da equipe, lembretes rápidos...">{{ gabinete.nota_dashboard or '' }}</textarea>
                     <div class="d-flex justify-content-between align-items-center mt-2">
                         <span class="text-muted small">
                             {% if gabinete.nota_dashboard_atualizada_em %}
@@ -171,13 +172,11 @@
                 </form>
             </div>
         </div>
-    </div>
-    {% endif %}
-    {% if cards.aniversariantes %}
-    <div class="col-lg-6">
-        <div class="card h-100">
+        {% endif %}
+        {% if cards.aniversariantes %}
+        <div class="card">
             <div class="card-header">🎂 Aniversariantes do dia</div>
-            <div class="card-body p-0">
+            <div class="card-body p-0" style="max-height: 210px; overflow-y: auto;">
                 {% if aniversariantes_hoje %}
                 <ul class="list-group list-group-flush">
                     {% for eleitor in aniversariantes_hoje %}
@@ -200,16 +199,13 @@
                 {% endif %}
             </div>
         </div>
+        {% endif %}
     </div>
     {% endif %}
-</div>
-{% endif %}
-
-{% if cards.cadastradas_hoje or cards.proximos_compromissos %}
-<div class="row g-3 mt-1 align-items-start">
-    {% if cards.cadastradas_hoje %}
-    <div class="col-lg-6">
-        <div class="card h-100">
+    {% if cards.cadastradas_hoje or cards.proximos_compromissos %}
+    <div class="col-lg-6 d-flex flex-column gap-3">
+        {% if cards.cadastradas_hoje %}
+        <div class="card">
             <div class="card-header">🗓️ Demandas cadastradas no dia</div>
             <div class="card-body p-0">
                 {% if demandas_cadastradas_hoje %}
@@ -240,11 +236,9 @@
                 {% endif %}
             </div>
         </div>
-    </div>
-    {% endif %}
-    {% if cards.proximos_compromissos %}
-    <div class="col-lg-6">
-        <div class="card h-100">
+        {% endif %}
+        {% if cards.proximos_compromissos %}
+        <div class="card">
             <div class="card-header">Próximos compromissos</div>
             <div class="card-body p-0">
                 {% if proximos_compromissos %}
@@ -264,6 +258,7 @@
                 {% endif %}
             </div>
         </div>
+        {% endif %}
     </div>
     {% endif %}
 </div>
