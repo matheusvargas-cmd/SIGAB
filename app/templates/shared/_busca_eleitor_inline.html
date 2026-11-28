@@ -9,6 +9,14 @@
    formulario.html) avisa o GET de destino que deve reconstruir o
    rascunho a partir desses campos em vez de começar do zero/do banco. #}
 <div class="border rounded p-3 bg-light">
+    {# Enquanto esta busca estiver em tela, todo novo GET (Buscar,
+       Continuar sem eleitor, Cadastrar novo eleitor) precisa continuar
+       sabendo que está em modo de busca — sem isso, EleitorService.
+       resolver_selecao() volta a resolver o eleitor já salvo da demanda/
+       compromisso (eleitor_id_atual) a cada "Buscar", fazendo a troca
+       parecer não ter funcionado. Inofensivo em telas de cadastro novo
+       (sem eleitor salvo ainda): o parâmetro simplesmente não é lido lá. #}
+    <input type="hidden" name="trocar_eleitor" value="1">
     <p class="mb-3">Busque o eleitor pelo nome ou título de eleitor{{ '' if obrigatorio else ', ou continue sem vincular' }}.</p>
     <div class="row g-2 mb-3">
         <div class="col-sm-8 col-md-6">

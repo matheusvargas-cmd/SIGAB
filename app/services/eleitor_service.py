@@ -88,10 +88,15 @@ class EleitorService:
         if selecionar_eleitor_id is not None:
             eleitor = EleitorService.obter_por_id(db, gabinete_id, selecionar_eleitor_id)
             return eleitor, eleitor is not None
-        if trocar:
-            return None, False
+        # sem_eleitor antes de trocar: ambos podem chegar juntos (ver
+        # trocar_eleitor em shared/_busca_eleitor_inline.html, reenviado a
+        # cada "Buscar" dentro da troca) e "Continuar sem eleitor" é a
+        # escolha explícita do clique — nunca deve ser mascarada por um
+        # trocar=1 remanescente da rodada anterior.
         if sem_eleitor:
             return None, True
+        if trocar:
+            return None, False
         if eleitor_id_atual:
             eleitor = EleitorService.obter_por_id(db, gabinete_id, eleitor_id_atual)
             return eleitor, True
