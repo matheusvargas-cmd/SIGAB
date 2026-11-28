@@ -48,16 +48,6 @@ class DailyEmailService:
         return texto
 
     @staticmethod
-    def _mensagem_aniversario(nome_eleitor: str, gabinete: Gabinete) -> str:
-        primeiro_nome = (nome_eleitor or "").strip().split(" ")[0] or nome_eleitor
-        identificacao = gabinete.responsavel or gabinete.nome
-        return (
-            f"Olá, {primeiro_nome}! Passando para desejar um feliz aniversário! 🎉 "
-            "Que seu dia seja muito especial, com muita saúde, paz e realizações. "
-            f"Um grande abraço do Gabinete {identificacao}!"
-        )
-
-    @staticmethod
     def montar_dados(db: Session, gabinete: Gabinete, data: date) -> dict:
         """Monta exatamente o conteúdo do e-mail para este gabinete e esta
         data — sem enviar nada. Usado tanto pelo envio real quanto (se
@@ -79,7 +69,7 @@ class DailyEmailService:
         aniversariantes_eleitores = EleitorService.listar_aniversariantes_hoje(db, gabinete_id, data)
         aniversariantes = []
         for eleitor in aniversariantes_eleitores:
-            mensagem = DailyEmailService._mensagem_aniversario(eleitor.nome, gabinete)
+            mensagem = WhatsappLinkService.montar_mensagem_aniversario(gabinete, eleitor.nome)
             telefone_para_link = eleitor.whatsapp or eleitor.telefone
             aniversariantes.append(
                 {

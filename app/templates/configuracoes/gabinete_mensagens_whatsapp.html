@@ -1,0 +1,119 @@
+{% extends 'shared/base.html' %}
+
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="mb-0">Mensagens do WhatsApp</h2>
+    <a class="btn btn-outline-secondary" href="/">Voltar</a>
+</div>
+
+{% if flash_message %}
+<div class="alert alert-{{ flash_category }}" role="alert">{% if flash_category == 'success' %}✔ {% endif %}{{ flash_message }}</div>
+{% endif %}
+
+{% if erro %}
+<div class="alert alert-danger" role="alert">{{ erro }}</div>
+{% endif %}
+
+<p class="text-muted mb-4">
+    Personalize o texto que já vem pronto no WhatsApp quando alguém da equipe clica para enviar uma
+    mensagem de aniversário ou de andamento de demanda. Use os marcadores abaixo — eles são substituídos
+    automaticamente pelo dado de cada eleitor/demanda na hora do envio.
+</p>
+
+<form method="post" action="/configuracoes/gabinete/mensagens-whatsapp">
+    <div class="card mb-3">
+        <div class="card-header">Mensagem de aniversário</div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label class="form-label" for="mensagem_aniversario">Texto da mensagem</label>
+                    <textarea class="form-control" id="mensagem_aniversario" name="mensagem_aniversario" rows="6">{{ mensagem_aniversario }}</textarea>
+                    <div class="form-text">
+                        Marcadores disponíveis: <code>{nome}</code> (obrigatório), <code>{gabinete}</code>.
+                    </div>
+                    <button class="btn btn-link btn-sm px-0 mt-1" type="button" data-restaurar-padrao="mensagem_aniversario">Restaurar mensagem padrão</button>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Prévia</label>
+                    <div class="border rounded p-3 bg-light small" style="white-space: pre-wrap;" id="previa_mensagem_aniversario"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-3">
+        <div class="card-header">Mensagem de andamento da demanda</div>
+        <div class="card-body p-4">
+            <div class="row g-3">
+                <div class="col-md-7">
+                    <label class="form-label" for="mensagem_demanda">Texto da mensagem</label>
+                    <textarea class="form-control" id="mensagem_demanda" name="mensagem_demanda" rows="8">{{ mensagem_demanda }}</textarea>
+                    <div class="form-text">
+                        Marcadores disponíveis: <code>{nome}</code>, <code>{protocolo}</code>, <code>{status}</code>
+                        (obrigatórios), <code>{gabinete}</code>, <code>{titulo}</code>.
+                    </div>
+                    <button class="btn btn-link btn-sm px-0 mt-1" type="button" data-restaurar-padrao="mensagem_demanda">Restaurar mensagem padrão</button>
+                </div>
+                <div class="col-md-5">
+                    <label class="form-label">Prévia</label>
+                    <div class="border rounded p-3 bg-light small" style="white-space: pre-wrap;" id="previa_mensagem_demanda"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-end">
+        <button class="btn btn-primary" type="submit">Salvar</button>
+    </div>
+</form>
+
+<script>
+(function () {
+    // Prévia só no navegador, com dados de exemplo — nunca chama o
+    // servidor. Mesma substituição por .replace() do backend
+    // (WhatsappLinkService._substituir): um marcador desconhecido digitado
+    // pela pessoa só fica como texto literal, nunca quebra a prévia.
+    var padroes = {
+        mensagem_aniversario: {{ mensagem_aniversario_padrao_json | safe }},
+        mensagem_demanda: {{ mensagem_demanda_padrao_json | safe }},
+    };
+
+    var exemplos = {
+        aniversario: { '{nome}': 'Maria', '{gabinete}': 'Gabinete do Vereador João' },
+        demanda: {
+            '{nome}': 'Maria', '{gabinete}': 'Gabinete do Vereador João',
+            '{protocolo}': '123', '{titulo}': 'Buraco na rua', '{status}': 'Em andamento',
+        },
+    };
+
+    function substituir(template, valores) {
+        var resultado = template;
+        Object.keys(valores).forEach(function (chave) {
+            resultado = resultado.split(chave).join(valores[chave]);
+        });
+        return resultado;
+    }
+
+    function atualizarPrevia(idCampo, idPrevia, exemplo) {
+        var campo = document.getElementById(idCampo);
+        var previa = document.getElementById(idPrevia);
+        previa.textContent = substituir(campo.value, exemplo);
+        campo.addEventListener('input', function () {
+            previa.textContent = substituir(campo.value, exemplo);
+        });
+    }
+
+    atualizarPrevia('mensagem_aniversario', 'previa_mensagem_aniversario', exemplos.aniversario);
+    atualizarPrevia('mensagem_demanda', 'previa_mensagem_demanda', exemplos.demanda);
+
+    document.querySelectorAll('[data-restaurar-padrao]').forEach(function (botao) {
+        botao.addEventListener('click', function () {
+            var id = botao.getAttribute('data-restaurar-padrao');
+            var campo = document.getElementById(id);
+            campo.value = padroes[id];
+            campo.dispatchEvent(new Event('input'));
+        });
+    });
+})();
+</script>
+{% endblock %}

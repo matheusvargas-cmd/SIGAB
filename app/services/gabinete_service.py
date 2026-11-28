@@ -16,6 +16,7 @@ from app.models.gabinete import DIAS_TRIAL_PADRAO, PLANO_OPCOES, STATUS_ASSINATU
 from app.models.membro_gabinete import MembroGabinete
 from app.models.usuario import Usuario
 from app.services.demanda_service import CATEGORIAS
+from app.services.whatsapp_link_service import WhatsappLinkService
 
 NOME_MINIMO_CARACTERES = 2
 SENHA_MINIMO_CARACTERES = 8
@@ -402,6 +403,47 @@ class GabineteService:
         gabinete.google_calendar_email = None
         gabinete.google_calendar_conectado_em = None
         gabinete.google_calendar_conectado_por_id = None
+        db.commit()
+        db.refresh(gabinete)
+        return gabinete
+
+    @staticmethod
+    def atualizar_mensagens_whatsapp(
+        db: Session, gabinete: Gabinete, mensagem_aniversario: str, mensagem_demanda: str
+    ) -> Gabinete:
+        """Texto em branco = volta a usar o padrão (nunca salva string
+        vazia — ver Gabinete.mensagem_whatsapp_*). Exige que os
+        placeholders essenciais continuem presentes (ver
+        WhatsappLinkService.PLACEHOLDERS_*_OBRIGATORIOS) — sem isso a
+        mensagem perderia informação essencial (ex.: nome do eleitor) sem
+        nenhum aviso até alguém notar no WhatsApp."""
+        mensagem_aniversario = (mensagem_aniversario or "").strip()
+        mensagem_demanda = (mensagem_demanda or "").strip()
+
+        if mensagem_aniversario:
+            faltando = [
+                chave
+                for chave in WhatsappLinkService.PLACEHOLDERS_ANIVERSARIO_OBRIGATORIOS
+                if chave not in mensagem_aniversario
+            ]
+            if faltando:
+                raise ValueError(
+                    f"A mensagem de aniversário precisa conter {', '.join(faltando)}."
+                )
+
+        if mensagem_demanda:
+            faltando = [
+                chave
+                for chave in WhatsappLinkService.PLACEHOLDERS_DEMANDA_OBRIGATORIOS
+                if chave not in mensagem_demanda
+            ]
+            if faltando:
+                raise ValueError(
+                    f"A mensagem de andamento da demanda precisa conter {', '.join(faltando)}."
+                )
+
+        gabinete.mensagem_whatsapp_aniversario = mensagem_aniversario or None
+        gabinete.mensagem_whatsapp_demanda = mensagem_demanda or None
         db.commit()
         db.refresh(gabinete)
         return gabinete

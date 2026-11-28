@@ -9,6 +9,7 @@ from app.core.config import TEMPLATES_DIR
 from app.core.contexto import ContextoSessao, obter_contexto_atual, obter_usuario_atual
 from app.core.database import get_db
 from app.models.eleitor import Eleitor
+from app.models.gabinete import Gabinete
 from app.modules.landing.view import renderizar_landing
 from app.services.agenda_service import AgendaService
 from app.services.demanda_service import DemandaService
@@ -22,48 +23,23 @@ templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 LIMITE_RECENTES = 5
 
 
-# Escritos como escape \UXXXXXXXX (não como o glifo colado no arquivo) de
-# propósito: são caracteres fora do BMP (4 bytes em UTF-8), o ponto do
-# texto mais exposto a corrupção ao passar por edição/terminal/checkout no
-# meio do caminho (bundle -> Windows -> git) — diferente dos acentos do
-# português, que são BMP e sobrevivem a praticamente qualquer transporte.
-# Como escape ASCII puro no .py, o Python monta o caractere certo em
-# runtime sempre, não importa o que aconteceu com o arquivo até chegar
-# aqui. WhatsappLinkService.gerar_link() continua sendo o único lugar que
-# gera a URL final (urllib.parse.quote, UTF-8) — não alterado.
-EMOJI_FESTA = "\U0001F389"  # 🎉
-EMOJI_BOLO = "\U0001F382"  # 🎂
-
-
-def _mensagem_parabens(nome_eleitor: str, nome_gabinete: str) -> str:
-    # Independente da mensagem de aniversário do e-mail diário
-    # (DailyEmailService._mensagem_aniversario) de propósito — este botão
-    # não deve depender/alterar aquele serviço; só o WhatsappLinkService é
-    # compartilhado entre os dois, conforme escopo desta etapa.
-    primeiro_nome = (nome_eleitor or "").strip().split(" ")[0] or nome_eleitor
-    return (
-        f"Olá, {primeiro_nome}! {EMOJI_FESTA}\n"
-        f"Em nome do {nome_gabinete}, desejamos a você um feliz aniversário! "
-        "Que este novo ciclo seja repleto de saúde, paz e realizações. "
-        f"Um grande abraço! {EMOJI_BOLO}"
-    )
-
-
 def _preparar_aniversariantes(
-    aniversariantes: list[Eleitor], hoje: date, nome_gabinete: str
+    aniversariantes: list[Eleitor], hoje: date, gabinete: Gabinete
 ) -> list[dict]:
     """Monta, no controller, tudo que o template precisa exibir pronto —
     nenhuma normalização de telefone nem geração de link em Jinja. Prioriza
     eleitor.whatsapp sobre eleitor.telefone tanto para o link quanto para o
     texto exibido (mesmo número que o botão vai usar); sem nenhum dos dois,
     whatsapp_link fica None e o template mostra "Sem telefone" — nunca um
-    link wa.me inventado ou quebrado. nome_gabinete vem de
-    contexto.gabinete.nome (já carregado por obter_contexto_atual) — nunca
-    uma nova consulta ao banco só para isso."""
+    link wa.me inventado ou quebrado. gabinete vem de contexto.gabinete (já
+    carregado por obter_contexto_atual) — nunca uma nova consulta ao banco
+    só para isso. Mesma mensagem (personalizável, ver WhatsappLinkService.
+    montar_mensagem_aniversario) usada pelo e-mail diário — único lugar que
+    monta este texto, nunca duas versões que podem divergir."""
     resultado = []
     for eleitor in aniversariantes:
         telefone_para_link = eleitor.whatsapp or eleitor.telefone
-        mensagem = _mensagem_parabens(eleitor.nome, nome_gabinete)
+        mensagem = WhatsappLinkService.montar_mensagem_aniversario(gabinete, eleitor.nome)
         resultado.append(
             {
                 "id": eleitor.id,
@@ -139,7 +115,7 @@ async def dashboard(
     if cards["aniversariantes"]:
         aniversariantes_hoje = EleitorService.listar_aniversariantes_hoje(db, gabinete_id)
         contexto_tela["aniversariantes_hoje"] = _preparar_aniversariantes(
-            aniversariantes_hoje, hoje, contexto.gabinete.nome
+            aniversariantes_hoje, hoje, contexto.gabinete
         )
 
     if cards["proximos_compromissos"]:

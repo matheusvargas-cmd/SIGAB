@@ -532,6 +532,26 @@ class MigrationService:
                 logger.info("Colunas de integração Google Agenda adicionadas a agenda (SQLite local).")
 
     @staticmethod
+    def adicionar_mensagens_whatsapp_personalizadas() -> None:
+        """Ponte de compatibilidade só para SQLite local — mesmo padrão de
+        adicionar_personalizacao_dashboard() acima. Nulo = gabinete nunca
+        personalizou, usa o texto padrão (ver WhatsappLinkService.
+        MENSAGEM_*_PADRAO). Idempotente: só executa o que ainda não existir."""
+        inspector = inspect(engine)
+        if "gabinetes" not in inspector.get_table_names():
+            return
+        colunas = {coluna["name"] for coluna in inspector.get_columns("gabinetes")}
+        if "mensagem_whatsapp_aniversario" not in colunas:
+            with engine.begin() as conexao:
+                conexao.execute(
+                    text("ALTER TABLE gabinetes ADD COLUMN mensagem_whatsapp_aniversario TEXT")
+                )
+                conexao.execute(
+                    text("ALTER TABLE gabinetes ADD COLUMN mensagem_whatsapp_demanda TEXT")
+                )
+            logger.info("Colunas de mensagens do WhatsApp personalizadas adicionadas a gabinetes (SQLite local).")
+
+    @staticmethod
     def adicionar_integracao_asaas() -> None:
         """Ponte de compatibilidade só para SQLite local que já existia
         antes da Fase 2 (integração de pagamentos com o Asaas) — mesmo

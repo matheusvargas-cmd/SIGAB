@@ -1,3 +1,4 @@
+import json
 import secrets
 from types import SimpleNamespace
 
@@ -17,6 +18,7 @@ from app.services.google_calendar_service import (
     GoogleCalendarService,
 )
 from app.services.qrcode_service import QrCodeService
+from app.services.whatsapp_link_service import WhatsappLinkService
 
 router = APIRouter(prefix="/configuracoes/gabinete", tags=["Cadastros"])
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -270,4 +272,57 @@ def google_agenda_desconectar(
     GabineteService.desconectar_google_calendar(db, contexto.gabinete)
     return flash_message(
         "Google Agenda desconectado.", "success", destino="/configuracoes/gabinete/google-agenda"
+    )
+
+
+@router.get("/mensagens-whatsapp", response_class=HTMLResponse)
+def mensagens_whatsapp(request: Request, contexto: ContextoSessao = Depends(_exigir_admin)):
+    resposta = templates.TemplateResponse(
+        request=request,
+        name="configuracoes/gabinete_mensagens_whatsapp.html",
+        context={
+            "titulo": "Mensagens do WhatsApp",
+            "mensagem_aniversario": contexto.gabinete.mensagem_whatsapp_aniversario
+            or WhatsappLinkService.MENSAGEM_ANIVERSARIO_PADRAO,
+            "mensagem_demanda": contexto.gabinete.mensagem_whatsapp_demanda
+            or WhatsappLinkService.MENSAGEM_DEMANDA_PADRAO,
+            "mensagem_aniversario_padrao_json": json.dumps(WhatsappLinkService.MENSAGEM_ANIVERSARIO_PADRAO),
+            "mensagem_demanda_padrao_json": json.dumps(WhatsappLinkService.MENSAGEM_DEMANDA_PADRAO),
+            "flash_message": decodificar_flash(request.cookies.get("flash_message")),
+            "flash_category": request.cookies.get("flash_category", "warning"),
+        },
+    )
+    resposta.delete_cookie("flash_message", path="/configuracoes")
+    resposta.delete_cookie("flash_category", path="/configuracoes")
+    return resposta
+
+
+@router.post("/mensagens-whatsapp")
+def atualizar_mensagens_whatsapp(
+    request: Request,
+    mensagem_aniversario: str = Form(""),
+    mensagem_demanda: str = Form(""),
+    db: Session = Depends(get_db),
+    contexto: ContextoSessao = Depends(_exigir_admin),
+):
+    try:
+        GabineteService.atualizar_mensagens_whatsapp(
+            db, contexto.gabinete, mensagem_aniversario, mensagem_demanda
+        )
+    except ValueError as error:
+        return templates.TemplateResponse(
+            request=request,
+            name="configuracoes/gabinete_mensagens_whatsapp.html",
+            context={
+                "titulo": "Mensagens do WhatsApp",
+                "mensagem_aniversario": mensagem_aniversario,
+                "mensagem_demanda": mensagem_demanda,
+                "mensagem_aniversario_padrao_json": json.dumps(WhatsappLinkService.MENSAGEM_ANIVERSARIO_PADRAO),
+                "mensagem_demanda_padrao_json": json.dumps(WhatsappLinkService.MENSAGEM_DEMANDA_PADRAO),
+                "erro": str(error),
+            },
+            status_code=400,
+        )
+    return flash_message(
+        "Mensagens do WhatsApp salvas.", "success", destino="/configuracoes/gabinete/mensagens-whatsapp"
     )

@@ -147,6 +147,17 @@ class Gabinete(Base):
     def google_calendar_conectado(self) -> bool:
         return bool(self.google_calendar_refresh_token)
 
+    # Mensagens padrão pré-preenchidas nos links do WhatsApp (aniversário e
+    # andamento de demanda — ver app/services/whatsapp_link_service.py).
+    # Nulo = gabinete nunca personalizou, usa o texto padrão embutido no
+    # serviço (WhatsappLinkService.MENSAGEM_*_PADRAO) — nunca uma string
+    # vazia salva aqui "sem querer" apaga a mensagem; ver
+    # GabineteService.atualizar_mensagens_whatsapp. Por gabinete (não por
+    # usuário): qualquer membro da equipe que mandar essas mensagens usa o
+    # mesmo texto configurado.
+    mensagem_whatsapp_aniversario = Column(Text, nullable=True)
+    mensagem_whatsapp_demanda = Column(Text, nullable=True)
+
     @property
     def assinatura_vencida(self) -> bool:
         """Única fonte de verdade sobre "venceu ou não" — nunca um terceiro
