@@ -32,6 +32,10 @@
     <a class="btn btn-outline-secondary" href="{{ voltar_url }}">Voltar</a>
 </div>
 
+{% if flash_message %}
+<div class="alert alert-{{ flash_category }}" role="alert">{% if flash_category == 'success' %}✔ {% endif %}{{ flash_message }}</div>
+{% endif %}
+
 {% if demanda.origem == 'PUBLICA' %}
 <div class="alert alert-info py-2 small" role="alert">
     Demanda registrada pelo atendimento público — o cidadão preencheu este formulário diretamente
@@ -72,19 +76,30 @@
     </div>
 </div>
 
-{% if anexos %}
-<div class="card mb-3">
-    <div class="card-header">Anexos ({{ anexos|selectattr('arquivo_disponivel')|list|length }} de {{ anexos|length }})</div>
+{% set anexos_disponiveis = anexos|selectattr('arquivo_disponivel')|list %}
+<div class="card mb-3" id="anexos">
+    <div class="card-header">Anexos ({{ anexos_disponiveis|length }} de {{ max_anexos }})</div>
+    {% if anexos %}
     <div class="card-body d-flex flex-wrap gap-3">
         {% for anexo in anexos %}
         {% if anexo.arquivo_disponivel %}
-        <a href="/demandas/{{ demanda.id }}/anexos/{{ anexo.id }}" target="_blank" rel="noopener"
-           class="text-center text-decoration-none" style="width: 120px;" title="{{ anexo.nome_original }}">
-            <img src="/demandas/{{ demanda.id }}/anexos/{{ anexo.id }}" alt="{{ anexo.nome_original }}"
-                 class="img-thumbnail" loading="lazy"
-                 style="width: 120px; height: 120px; object-fit: cover;">
-            <div class="small text-muted text-truncate">{{ anexo.nome_original }}</div>
-        </a>
+        <div class="text-center" style="width: 120px;">
+            <a href="/demandas/{{ demanda.id }}/anexos/{{ anexo.id }}" target="_blank" rel="noopener"
+               class="text-decoration-none" title="{{ anexo.nome_original }}">
+                {% if anexo.mime_type and anexo.mime_type.startswith('image/') %}
+                <img src="/demandas/{{ demanda.id }}/anexos/{{ anexo.id }}" alt="{{ anexo.nome_original }}"
+                     class="img-thumbnail" loading="lazy"
+                     style="width: 120px; height: 120px; object-fit: cover;">
+                {% else %}
+                <div class="img-thumbnail d-flex align-items-center justify-content-center text-muted"
+                     style="width: 120px; height: 120px;">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" width="40" height="40"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><path d="M14 2v6h6"></path></svg>
+                </div>
+                {% endif %}
+                <div class="small text-truncate">{{ anexo.nome_original }}</div>
+            </a>
+            <a class="small" href="/demandas/{{ demanda.id }}/anexos/{{ anexo.id }}?baixar=1">Baixar</a>
+        </div>
         {% else %}
         <div class="text-center" style="width: 120px;" title="{{ anexo.nome_original }}">
             <div class="img-thumbnail d-flex align-items-center justify-content-center text-muted small text-center"
@@ -96,8 +111,20 @@
         {% endif %}
         {% endfor %}
     </div>
+    {% endif %}
+    <div class="card-footer bg-white">
+        {% if anexos_disponiveis|length < max_anexos %}
+        <form method="post" action="/demandas/{{ demanda.id }}/anexos" enctype="multipart/form-data" class="d-flex align-items-center gap-2 flex-wrap">
+            {% if voltar %}<input type="hidden" name="voltar" value="{{ voltar }}">{% endif %}
+            <input class="form-control form-control-sm" type="file" name="arquivos" multiple accept=".pdf,.jpg,.jpeg,.png,.webp" style="max-width: 320px;" required>
+            <button class="btn btn-sm btn-outline-primary" type="submit">Anexar</button>
+            <span class="text-muted small">PDF, JPEG, PNG ou WebP — até 5 MB por arquivo.</span>
+        </form>
+        {% else %}
+        <span class="text-muted small">Limite de {{ max_anexos }} anexos atingido para esta demanda.</span>
+        {% endif %}
+    </div>
 </div>
-{% endif %}
 
 <div class="card">
     <div class="card-body p-4">

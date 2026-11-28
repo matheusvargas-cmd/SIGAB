@@ -45,11 +45,25 @@ class StorageService(ABC):
         simplesmente não usam o retorno."""
 
     @abstractmethod
-    def gerar_url_temporaria(self, chave: str, validade_segundos: int = 300) -> str:
+    def gerar_url_temporaria(
+        self,
+        chave: str,
+        validade_segundos: int = 300,
+        nome_arquivo: str | None = None,
+        baixar: bool = False,
+    ) -> str:
         """URL de leitura de curtíssima duração para `chave`. Só deve ser
         chamado depois que o chamador já validou que quem está pedindo
         tem permissão sobre o objeto (gabinete_id) — este método em si
-        não valida nada, só assina a URL."""
+        não valida nada, só assina a URL.
+
+        nome_arquivo (quando informado) sobrescreve o Content-Disposition
+        da resposta com esse nome de arquivo — sem isso, o navegador
+        sugeriria a própria storage_key (um uuid sem nome legível) ao
+        salvar. baixar=True força "attachment" (baixa o arquivo);
+        baixar=False (padrão) usa "inline" (abre no navegador — imagem ou
+        PDF), igual ao comportamento de sempre quando nome_arquivo não é
+        passado."""
 
 
 def obter_storage_service() -> "StorageService | None":

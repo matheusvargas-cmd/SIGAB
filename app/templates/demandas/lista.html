@@ -95,12 +95,13 @@
                     <col style="width: 8%">
                     <col style="width: 10%">
                     <col style="width: 8%">
-                    <col style="width: 13%">
-                    <col style="width: 10%">
+                    <col style="width: 9%">
+                    <col style="width: 8%">
                     <col style="width: 6%">
                     <col style="width: 8%">
                     <col style="width: 8%">
                     <col style="width: 8%">
+                    <col style="width: 6%">
                     <col style="width: 21%">
                 </colgroup>
                 <thead>
@@ -114,6 +115,7 @@
                         <th class="text-nowrap"><a class="text-decoration-none text-dark" href="{{ link_ordenacao('data_solicitacao') }}">Solicitação{{ seta_ordenacao('data_solicitacao') }}</a></th>
                         <th class="text-nowrap"><a class="text-decoration-none text-dark" href="{{ link_ordenacao('prazo') }}">Prazo{{ seta_ordenacao('prazo') }}</a></th>
                         <th class="text-nowrap coluna-atraso"><a class="text-decoration-none text-dark" href="{{ link_ordenacao('atraso') }}">Atraso{{ seta_ordenacao('atraso') }}</a></th>
+                        <th class="text-center">Anexos</th>
                         <th class="text-end pe-3">Ações</th>
                     </tr>
                 </thead>
@@ -142,6 +144,15 @@
                             -
                             {% endif %}
                         </td>
+                        <td class="text-center">
+                            {% if anexos_por_demanda.get(demanda.id) %}
+                            <a href="/demandas/{{ demanda.id }}?voltar={{ voltar }}#anexos" class="text-success" title="{{ anexos_por_demanda.get(demanda.id) }} anexo(s) — clique para ver">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M20 6 9 17l-5-5"></path></svg>
+                            </a>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
                         <td class="text-end pe-3 text-nowrap coluna-acoes">
                             <div class="acoes-compactas">
                                 <a class="btn btn-sm btn-outline-secondary" href="/demandas/{{ demanda.id }}?voltar={{ voltar }}">Visualizar</a>
@@ -151,7 +162,7 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td class="text-center text-muted py-4" colspan="10">Nenhuma demanda encontrada.</td></tr>
+                    <tr><td class="text-center text-muted py-4" colspan="11">Nenhuma demanda encontrada.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

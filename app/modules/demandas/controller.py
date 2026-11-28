@@ -12,10 +12,16 @@ from app.core.contexto import ContextoSessao, obter_contexto_atual
 from app.core.database import get_db
 from app.core.flash import codificar_flash, decodificar_flash
 from app.models.categoria import Categoria
+from app.models.demanda_anexo import DemandaAnexo
 from app.models.subcategoria import Subcategoria
 from app.services.agenda_service import AgendaService
 from app.services.categoria_service import CategoriaService
 from app.services.demanda_anexo_service import DemandaAnexoService
+from app.services.demanda_anexo_upload_service import (
+    MAX_ANEXOS_POR_DEMANDA,
+    gerar_storage_key,
+    validar_novos_anexos,
+)
 from app.services.demanda_csv_service import DemandaCsvService
 from app.services.demanda_service import (
     PRIORIDADE_OPCOES,
@@ -185,12 +191,16 @@ def listar(
     # regra usada pelo filtro `atrasada` acima e pelo dashboard.
     for demanda in demandas:
         demanda.dias_atraso = DemandaService.calcular_atraso(demanda, hoje)
+    anexos_por_demanda = DemandaAnexoService.contar_disponiveis_por_demandas(
+        db, contexto.gabinete_id, [demanda.id for demanda in demandas]
+    )
     resposta = templates.TemplateResponse(
         request=request,
         name="demandas/lista.html",
         context={
             "titulo": "Demandas",
             "demandas": demandas,
+            "anexos_por_demanda": anexos_por_demanda,
             "pesquisa": pesquisa,
             "pagina_atual": pagina_atual,
             "total_paginas": total_paginas,
@@ -507,11 +517,11 @@ def visualizar(
     if eleitor is not None:
         telefone_whatsapp_exibicao = eleitor.whatsapp or eleitor.telefone
         mensagem = WhatsappLinkService.montar_mensagem_demanda(
-            eleitor.nome, contexto.gabinete.nome, demanda.id, demanda.titulo, demanda.status
+            contexto.gabinete, eleitor.nome, demanda.id, demanda.titulo, demanda.status
         )
         whatsapp_link = WhatsappLinkService.gerar_link(telefone_whatsapp_exibicao, mensagem)
 
-    return templates.TemplateResponse(
+    resposta = templates.TemplateResponse(
         request=request,
         name="demandas/visualizar.html",
         context={
@@ -525,7 +535,89 @@ def visualizar(
             "telefone_whatsapp_exibicao": telefone_whatsapp_exibicao,
             "voltar": voltar,
             "voltar_url": _destino_apos_acao(voltar),
+            "max_anexos": MAX_ANEXOS_POR_DEMANDA,
+            "flash_message": decodificar_flash(request.cookies.get("flash_message")),
+            "flash_category": request.cookies.get("flash_category", "warning"),
         },
+    )
+    resposta.delete_cookie("flash_message", path="/demandas")
+    resposta.delete_cookie("flash_category", path="/demandas")
+    return resposta
+
+
+@router.post("/{demanda_id}/anexos")
+def anexar_arquivos(
+    demanda_id: int,
+    arquivos: list[UploadFile] = File(...),
+    voltar: str = Form(""),
+    db: Session = Depends(get_db),
+    contexto: ContextoSessao = Depends(obter_contexto_atual),
+):
+    destino = f"/demandas/{demanda_id}?voltar={voltar}" if voltar else f"/demandas/{demanda_id}"
+    demanda = DemandaService.obter_por_id(db, contexto.gabinete_id, demanda_id)
+    if demanda is None:
+        return flash_message("Demanda não encontrada.", destino=_destino_apos_acao(voltar))
+
+    storage = obter_storage_service()
+    if storage is None:
+        return flash_message(
+            "O armazenamento de arquivos não está configurado neste ambiente.", destino=destino
+        )
+
+    # Sempre recontado contra o banco agora (nunca um valor já carregado
+    # antes deste POST) — outra aba/sessão pode ter anexado algo entre a
+    # abertura da tela e este envio.
+    quantidade_existente = DemandaAnexoService.contar_disponiveis_por_demanda(
+        db, contexto.gabinete_id, demanda.id
+    )
+    bytes_existentes = DemandaAnexoService.somar_bytes_disponiveis_por_demanda(
+        db, contexto.gabinete_id, demanda.id
+    )
+    try:
+        anexos_processados = validar_novos_anexos(arquivos, quantidade_existente, bytes_existentes)
+    except ValueError as error:
+        return flash_message(str(error), destino=destino)
+
+    if not anexos_processados:
+        return flash_message("Nenhum arquivo selecionado.", destino=destino)
+
+    # Mesmo padrão de compensação de AtendimentoPublicoService.
+    # registrar_solicitacao (upload para o R2 primeiro, sem nenhum efeito
+    # em banco; só depois de TODOS terem subido com sucesso é que as
+    # linhas de DemandaAnexo são criadas e comitadas juntas) — se algo
+    # falhar no meio, todo objeto já enviado nesta tentativa é removido do
+    # R2 (melhor esforço) e nada fica gravado no banco.
+    chaves_enviadas: list[str] = []
+    try:
+        for anexo in anexos_processados:
+            chave = gerar_storage_key(contexto.gabinete_id, demanda.id, anexo.extensao)
+            storage.armazenar(chave, anexo.conteudo, anexo.mime_type)
+            chaves_enviadas.append(chave)
+
+        for chave, anexo in zip(chaves_enviadas, anexos_processados):
+            db.add(
+                DemandaAnexo(
+                    demanda_id=demanda.id,
+                    gabinete_id=contexto.gabinete_id,
+                    storage_key=chave,
+                    nome_original=anexo.nome_original,
+                    mime_type=anexo.mime_type,
+                    tamanho_bytes=anexo.tamanho_bytes,
+                    arquivo_disponivel=True,
+                )
+            )
+        db.commit()
+    except Exception:
+        for chave in chaves_enviadas:
+            storage.excluir(chave)
+        db.rollback()
+        return flash_message("Não foi possível anexar os arquivos. Tente novamente.", destino=destino)
+
+    quantidade = len(anexos_processados)
+    return flash_message(
+        f"{quantidade} anexo{'s' if quantidade != 1 else ''} adicionado{'s' if quantidade != 1 else ''}.",
+        "success",
+        destino=destino,
     )
 
 
@@ -533,6 +625,7 @@ def visualizar(
 def abrir_anexo(
     demanda_id: int,
     anexo_id: int,
+    baixar: bool = False,
     db: Session = Depends(get_db),
     contexto: ContextoSessao = Depends(obter_contexto_atual),
 ):
@@ -554,10 +647,16 @@ def abrir_anexo(
 
     storage = obter_storage_service()
     if storage is None:
-        return flash_message("O armazenamento de fotos não está configurado neste ambiente.")
+        return flash_message("O armazenamento de arquivos não está configurado neste ambiente.")
 
     try:
-        url = storage.gerar_url_temporaria(anexo.storage_key)
+        # baixar=1 (link "Baixar" do template) força o download com o
+        # nome original do arquivo; sem o parâmetro, abre inline no
+        # navegador (imagem direto, PDF no leitor nativo) — mesmo link
+        # serve de src de <img> para miniaturas e de destino de "Abrir".
+        url = storage.gerar_url_temporaria(
+            anexo.storage_key, nome_arquivo=anexo.nome_original, baixar=baixar
+        )
     except StorageError:
         return flash_message("Não foi possível abrir o anexo. Tente novamente.")
     return RedirectResponse(url, status_code=302)

@@ -1,4 +1,4 @@
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.demanda_anexo import DemandaAnexo
@@ -70,3 +70,45 @@ class DemandaAnexoService:
         if anexo is None or anexo.gabinete_id != gabinete_id:
             return None
         return anexo
+
+    @staticmethod
+    def contar_disponiveis_por_demanda(db: Session, gabinete_id: int, demanda_id: int) -> int:
+        """Quantos anexos ainda disponíveis (arquivo_disponivel=True) esta
+        demanda já tem — usado tanto para validar o limite de
+        MAX_ANEXOS_POR_DEMANDA (ver demanda_anexo_upload_service) quanto
+        para exibir "(N de 3)" na tela de detalhe."""
+        consulta = select(func.count()).select_from(DemandaAnexo).where(
+            DemandaAnexo.demanda_id == demanda_id,
+            DemandaAnexo.gabinete_id == gabinete_id,
+            DemandaAnexo.arquivo_disponivel.is_(True),
+        )
+        return db.scalar(consulta) or 0
+
+    @staticmethod
+    def somar_bytes_disponiveis_por_demanda(db: Session, gabinete_id: int, demanda_id: int) -> int:
+        consulta = select(func.coalesce(func.sum(DemandaAnexo.tamanho_bytes), 0)).where(
+            DemandaAnexo.demanda_id == demanda_id,
+            DemandaAnexo.gabinete_id == gabinete_id,
+            DemandaAnexo.arquivo_disponivel.is_(True),
+        )
+        return db.scalar(consulta) or 0
+
+    @staticmethod
+    def contar_disponiveis_por_demandas(
+        db: Session, gabinete_id: int, demanda_ids: list[int]
+    ) -> dict[int, int]:
+        """Para a coluna "Anexos" da listagem (app/templates/demandas/
+        lista.html) — uma única consulta agregada para todas as demandas
+        da página atual, nunca uma consulta por linha (evita N+1)."""
+        if not demanda_ids:
+            return {}
+        consulta = (
+            select(DemandaAnexo.demanda_id, func.count())
+            .where(
+                DemandaAnexo.demanda_id.in_(demanda_ids),
+                DemandaAnexo.gabinete_id == gabinete_id,
+                DemandaAnexo.arquivo_disponivel.is_(True),
+            )
+            .group_by(DemandaAnexo.demanda_id)
+        )
+        return dict(db.execute(consulta).all())

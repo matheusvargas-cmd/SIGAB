@@ -64,12 +64,24 @@ class R2StorageAdapter(StorageService):
             logger.exception("Falha ao excluir objeto do R2 (chave=%s).", chave)
             return False
 
-    def gerar_url_temporaria(self, chave: str, validade_segundos: int = 300) -> str:
+    def gerar_url_temporaria(
+        self,
+        chave: str,
+        validade_segundos: int = 300,
+        nome_arquivo: str | None = None,
+        baixar: bool = False,
+    ) -> str:
+        parametros = {"Bucket": self._bucket, "Key": chave}
+        if nome_arquivo:
+            # Aspas removidas do nome por segurança: evita fechar o campo
+            # filename="..." cedo demais e injetar outro parâmetro no
+            # cabeçalho Content-Disposition devolvido pelo R2.
+            nome_seguro = nome_arquivo.replace('"', "")
+            disposicao = "attachment" if baixar else "inline"
+            parametros["ResponseContentDisposition"] = f'{disposicao}; filename="{nome_seguro}"'
         try:
             return self._cliente.generate_presigned_url(
-                "get_object",
-                Params={"Bucket": self._bucket, "Key": chave},
-                ExpiresIn=validade_segundos,
+                "get_object", Params=parametros, ExpiresIn=validade_segundos
             )
         except (BotoCoreError, ClientError):
             logger.exception("Falha ao gerar URL temporária do R2 (chave=%s).", chave)
