@@ -11,7 +11,13 @@ from app.core.config import TEMPLATES_DIR, settings
 from app.core.contexto import ContextoSessao, exigir_perfil, obter_contexto_atual
 from app.core.database import get_db
 from app.core.flash import codificar_flash, decodificar_flash
-from app.services.gabinete_service import CARDS_DASHBOARD, GabineteService
+from app.services.gabinete_service import (
+    CARDS_COM_TAMANHO_AJUSTAVEL,
+    CARDS_DASHBOARD,
+    TAMANHO_CARDS_PADRAO,
+    TAMANHOS_CARDS_OPCOES,
+    GabineteService,
+)
 from app.services.google_calendar_service import (
     GoogleCalendarError,
     GoogleCalendarNaoConfiguradoError,
@@ -103,6 +109,9 @@ def personalizar_dashboard(request: Request, contexto: ContextoSessao = Depends(
             "titulo": "Personalização do Dashboard",
             "cards": CARDS_DASHBOARD,
             "cards_ativos": GabineteService.obter_cards_dashboard(contexto.gabinete),
+            "cards_com_tamanho": CARDS_COM_TAMANHO_AJUSTAVEL,
+            "tamanho_opcoes": TAMANHOS_CARDS_OPCOES,
+            "tamanhos": GabineteService.obter_tamanhos_cards_dashboard(contexto.gabinete),
             "flash_message": decodificar_flash(request.cookies.get("flash_message")),
             "flash_category": request.cookies.get("flash_category", "warning"),
         },
@@ -123,6 +132,9 @@ def atualizar_dashboard(
     proximos_compromissos: bool = Form(False),
     atalho_relatorios: bool = Form(False),
     bloco_notas: bool = Form(False),
+    tamanho_bloco_notas: str = Form(TAMANHO_CARDS_PADRAO),
+    tamanho_aniversariantes: str = Form(TAMANHO_CARDS_PADRAO),
+    tamanho_demandas_por_status: str = Form(TAMANHO_CARDS_PADRAO),
     db: Session = Depends(get_db),
     contexto: ContextoSessao = Depends(_exigir_admin),
 ):
@@ -146,6 +158,15 @@ def atualizar_dashboard(
         "bloco_notas": bloco_notas,
     }
     GabineteService.atualizar_cards_dashboard(db, contexto.gabinete, cards_ativos)
+    GabineteService.atualizar_tamanhos_cards_dashboard(
+        db,
+        contexto.gabinete,
+        {
+            "bloco_notas": tamanho_bloco_notas,
+            "aniversariantes": tamanho_aniversariantes,
+            "demandas_por_status": tamanho_demandas_por_status,
+        },
+    )
     return flash_message(
         "Personalização do dashboard salva.", "success", destino="/configuracoes/gabinete/dashboard"
     )

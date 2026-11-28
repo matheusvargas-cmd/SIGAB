@@ -74,6 +74,7 @@ async def dashboard(
     gabinete_id = contexto.gabinete_id
     hoje = date.today()
     cards = GabineteService.obter_cards_dashboard(contexto.gabinete)
+    tamanhos = GabineteService.obter_tamanhos_cards_dashboard(contexto.gabinete)
 
     # Os 4 indicadores do topo (eleitores/demandas/pendências/agenda de
     # hoje) e o próprio "cards" nunca são opcionais — só os cards abaixo
@@ -87,6 +88,7 @@ async def dashboard(
         "total_demandas_pendentes": DemandaService.contar_em_andamento(db, gabinete_id),
         "total_compromissos_hoje": AgendaService.contar_hoje(db, gabinete_id),
         "cards": cards,
+        "tamanhos": tamanhos,
         "gabinete": contexto.gabinete,
         "hoje": hoje,
     }

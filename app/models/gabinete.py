@@ -110,6 +110,16 @@ class Gabinete(Base):
     # nenhum outro lugar do sistema.
     dashboard_cards_ativos = Column(Text, nullable=True)
 
+    # Tamanho (altura) de exibição dos cards que suportam esse ajuste —
+    # mesmo espírito de dashboard_cards_ativos (texto JSON
+    # {"chave_do_card": "compacto"|"padrao"|"expandido", ...}, nulo =
+    # nenhuma escolha feita, todos no padrão). Só os cards cujo conteúdo
+    # pode crescer bastante (bloco de notas, aniversariantes, demandas
+    # por status) têm essa opção — ver GabineteService.
+    # CARDS_COM_TAMANHO_AJUSTAVEL; os demais sempre acompanham o próprio
+    # conteúdo, sem limite de altura.
+    dashboard_cards_tamanho = Column(Text, nullable=True)
+
     # Bloco de notas do dashboard — um único texto POR GABINETE (não por
     # usuário): qualquer membro vê e pode substituir o conteúdo, serve
     # como recado da equipe (ex.: avisos entre turnos). Nunca um

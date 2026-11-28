@@ -66,6 +66,7 @@ if settings.is_sqlite:
     MigrationService.adicionar_personalizacao_dashboard()
     MigrationService.adicionar_google_calendar()
     MigrationService.adicionar_mensagens_whatsapp_personalizadas()
+    MigrationService.adicionar_tamanho_cards_dashboard()
     MigrationService.garantir_gabinete_padrao_local()
 
 # debug=True liga páginas de erro do Starlette com traceback completo (e

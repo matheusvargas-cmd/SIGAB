@@ -11,21 +11,47 @@
 
 <p class="text-muted mb-4">Escolha quais cards aparecem na tela inicial deste gabinete.</p>
 
-<form class="card" method="post" action="/configuracoes/gabinete/dashboard">
-    <div class="card-body p-4">
-        <div class="row g-3">
-            {% for chave, info in cards.items() %}
-            <div class="col-md-6">
-                <div class="form-check">
-                    <input class="form-check-input" type="checkbox" id="{{ chave }}" name="{{ chave }}" {% if cards_ativos.get(chave) %}checked{% endif %}>
-                    <label class="form-check-label" for="{{ chave }}">{{ info.rotulo }}</label>
+<form method="post" action="/configuracoes/gabinete/dashboard">
+    <div class="card mb-3">
+        <div class="card-body p-4">
+            <div class="row g-3">
+                {% for chave, info in cards.items() %}
+                <div class="col-md-6">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="{{ chave }}" name="{{ chave }}" {% if cards_ativos.get(chave) %}checked{% endif %}>
+                        <label class="form-check-label" for="{{ chave }}">{{ info.rotulo }}</label>
+                    </div>
                 </div>
+                {% endfor %}
             </div>
-            {% endfor %}
         </div>
     </div>
-    <div class="card-footer bg-white text-end">
-        <button class="btn btn-primary" type="submit">Salvar</button>
+
+    <div class="card mb-3">
+        <div class="card-header">Tamanho de exibição</div>
+        <div class="card-body p-4">
+            <p class="text-muted small mb-3">
+                Para os cards cujo conteúdo pode crescer bastante — escolha mais espaço para o que esse
+                gabinete usa mais, ou menos para o que usa pouco. Os demais cards sempre acompanham o
+                próprio conteúdo, sem limite de altura.
+            </p>
+            {% set rotulo_tamanho = {'compacto': 'Compacto', 'padrao': 'Padrão', 'expandido': 'Expandido'} %}
+            <div class="row g-3">
+                {% for chave in cards_com_tamanho %}
+                <div class="col-md-4">
+                    <label class="form-label" for="tamanho_{{ chave }}">{{ cards[chave].rotulo }}</label>
+                    <select class="form-select" id="tamanho_{{ chave }}" name="tamanho_{{ chave }}">
+                        {% for opcao in tamanho_opcoes %}
+                        <option value="{{ opcao }}" {% if tamanhos.get(chave) == opcao %}selected{% endif %}>{{ rotulo_tamanho.get(opcao, opcao) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="card-footer bg-white text-end">
+            <button class="btn btn-primary" type="submit">Salvar</button>
+        </div>
     </div>
 </form>
 {% endblock %}

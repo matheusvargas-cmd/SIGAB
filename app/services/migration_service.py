@@ -552,6 +552,22 @@ class MigrationService:
             logger.info("Colunas de mensagens do WhatsApp personalizadas adicionadas a gabinetes (SQLite local).")
 
     @staticmethod
+    def adicionar_tamanho_cards_dashboard() -> None:
+        """Ponte de compatibilidade só para SQLite local — mesmo padrão de
+        adicionar_personalizacao_dashboard() acima. Nulo = gabinete nunca
+        escolheu, todos os cards ajustáveis caem no tamanho padrão (ver
+        GabineteService.obter_tamanhos_cards_dashboard). Idempotente: só
+        executa o que ainda não existir."""
+        inspector = inspect(engine)
+        if "gabinetes" not in inspector.get_table_names():
+            return
+        colunas = {coluna["name"] for coluna in inspector.get_columns("gabinetes")}
+        if "dashboard_cards_tamanho" not in colunas:
+            with engine.begin() as conexao:
+                conexao.execute(text("ALTER TABLE gabinetes ADD COLUMN dashboard_cards_tamanho TEXT"))
+            logger.info("Coluna de tamanho dos cards do dashboard adicionada a gabinetes (SQLite local).")
+
+    @staticmethod
     def adicionar_integracao_asaas() -> None:
         """Ponte de compatibilidade só para SQLite local que já existia
         antes da Fase 2 (integração de pagamentos com o Asaas) — mesmo

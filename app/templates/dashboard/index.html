@@ -1,5 +1,12 @@
 {% extends 'shared/base.html' %}
 {% block conteudo %}
+{# Tamanho escolhido por gabinete para os cards que suportam esse ajuste
+   (ver Configurações > Gabinete > Personalização do Dashboard) —
+   "padrao" quando a pessoa nunca mexeu nisso. Linhas do textarea do
+   bloco de notas e altura máxima (com rolagem) dos demais. #}
+{% set linhas_bloco_notas = {'compacto': 4, 'padrao': 8, 'expandido': 14} %}
+{% set altura_aniversariantes = {'compacto': '140px', 'padrao': '210px', 'expandido': '400px'} %}
+{% set altura_demandas_por_status = {'compacto': '140px', 'padrao': '220px', 'expandido': '400px'} %}
 <p class="text-muted mb-4">Visão geral do gabinete.</p>
 
 <div class="row g-3">
@@ -158,7 +165,7 @@
             <div class="card-header">📝 Bloco de notas do gabinete</div>
             <div class="card-body">
                 <form method="post" action="/nota-dashboard">
-                    <textarea class="form-control" name="conteudo" rows="8" placeholder="Recados da equipe, lembretes rápidos...">{{ gabinete.nota_dashboard or '' }}</textarea>
+                    <textarea class="form-control" name="conteudo" rows="{{ linhas_bloco_notas.get(tamanhos.bloco_notas, 8) }}" placeholder="Recados da equipe, lembretes rápidos...">{{ gabinete.nota_dashboard or '' }}</textarea>
                     <div class="d-flex justify-content-between align-items-center mt-2">
                         <span class="text-muted small">
                             {% if gabinete.nota_dashboard_atualizada_em %}
@@ -176,7 +183,7 @@
         {% if cards.aniversariantes %}
         <div class="card">
             <div class="card-header">🎂 Aniversariantes do dia</div>
-            <div class="card-body p-0" style="max-height: 210px; overflow-y: auto;">
+            <div class="card-body p-0" style="max-height: {{ altura_aniversariantes.get(tamanhos.aniversariantes, '210px') }}; overflow-y: auto;">
                 {% if aniversariantes_hoje %}
                 <ul class="list-group list-group-flush">
                     {% for eleitor in aniversariantes_hoje %}
@@ -288,7 +295,7 @@
     <div class="col-lg-6">
         <div class="card h-100">
             <div class="card-header">Demandas por status</div>
-            <div class="card-body" style="max-height: 220px; overflow-y: auto;">
+            <div class="card-body" style="max-height: {{ altura_demandas_por_status.get(tamanhos.demandas_por_status, '220px') }}; overflow-y: auto;">
                 {% if total_demandas %}
                 {% set status_classes = {
                     'Protocolado': 'bg-primary',

@@ -41,6 +41,17 @@ CARDS_DASHBOARD = {
     "bloco_notas": {"rotulo": "Bloco de notas do gabinete", "padrao": False},
 }
 
+# Cards cujo conteúdo pode crescer bastante (lista de aniversariantes,
+# texto do bloco de notas, status com muitas categorias) — únicos que
+# aceitam um tamanho de exibição (ver Gabinete.dashboard_cards_tamanho).
+# Os demais (ex.: Próximos compromissos, Demandas cadastradas no dia)
+# sempre acompanham o próprio conteúdo, sem limite de altura — de
+# propósito, para não esconder compromissos/demandas atrás de uma
+# rolagem sem a pessoa perceber.
+CARDS_COM_TAMANHO_AJUSTAVEL = ["bloco_notas", "aniversariantes", "demandas_por_status"]
+TAMANHOS_CARDS_OPCOES = ["compacto", "padrao", "expandido"]
+TAMANHO_CARDS_PADRAO = "padrao"
+
 # Sem 0/O/1/I/L (visualmente ambíguos) — o token é lido/digitado por
 # pessoas (URL do futuro módulo de Atendimento ao Cidadão), não só por
 # máquina. 32 caracteres ^ 6 posições ≈ 1 bilhão de combinações.
@@ -363,6 +374,40 @@ class GabineteService:
         envie exatamente essas (defesa contra um POST montado à mão)."""
         cards_validos = {chave: bool(cards_ativos.get(chave, False)) for chave in CARDS_DASHBOARD}
         gabinete.dashboard_cards_ativos = json.dumps(cards_validos)
+        db.commit()
+        db.refresh(gabinete)
+        return gabinete
+
+    @staticmethod
+    def obter_tamanhos_cards_dashboard(gabinete: Gabinete) -> dict[str, str]:
+        """Mesmo espírito de obter_cards_dashboard: sempre devolve as
+        chaves de CARDS_COM_TAMANHO_AJUSTAVEL, nunca ausentes; um valor
+        salvo desconhecido (JSON corrompido ou editado à mão) cai no
+        padrão, nunca quebra o template."""
+        salvo: dict = {}
+        if gabinete.dashboard_cards_tamanho:
+            try:
+                salvo = json.loads(gabinete.dashboard_cards_tamanho)
+            except (TypeError, ValueError):
+                salvo = {}
+        return {
+            chave: salvo[chave] if salvo.get(chave) in TAMANHOS_CARDS_OPCOES else TAMANHO_CARDS_PADRAO
+            for chave in CARDS_COM_TAMANHO_AJUSTAVEL
+        }
+
+    @staticmethod
+    def atualizar_tamanhos_cards_dashboard(
+        db: Session, gabinete: Gabinete, tamanhos: dict[str, str]
+    ) -> Gabinete:
+        """Só grava as chaves de CARDS_COM_TAMANHO_AJUSTAVEL, e só com um
+        dos valores de TAMANHOS_CARDS_OPCOES — qualquer outra coisa
+        (campo ausente, valor inventado num POST montado à mão) vira o
+        padrão, nunca um erro."""
+        tamanhos_validos = {
+            chave: tamanhos.get(chave) if tamanhos.get(chave) in TAMANHOS_CARDS_OPCOES else TAMANHO_CARDS_PADRAO
+            for chave in CARDS_COM_TAMANHO_AJUSTAVEL
+        }
+        gabinete.dashboard_cards_tamanho = json.dumps(tamanhos_validos)
         db.commit()
         db.refresh(gabinete)
         return gabinete
