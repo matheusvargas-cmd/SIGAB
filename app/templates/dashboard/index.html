@@ -149,8 +149,8 @@
 </div>
 {% endif %}
 
-{% if cards.bloco_notas or cards.cadastradas_hoje %}
-<div class="row g-3 mt-1">
+{% if cards.bloco_notas or cards.aniversariantes %}
+<div class="row g-3 mt-1 align-items-start">
     {% if cards.bloco_notas %}
     <div class="col-lg-6">
         <div class="card h-100">
@@ -173,6 +173,40 @@
         </div>
     </div>
     {% endif %}
+    {% if cards.aniversariantes %}
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">🎂 Aniversariantes do dia</div>
+            <div class="card-body p-0">
+                {% if aniversariantes_hoje %}
+                <ul class="list-group list-group-flush">
+                    {% for eleitor in aniversariantes_hoje %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
+                        <div>
+                            <div class="fw-semibold">{{ eleitor.nome }}{% if eleitor.idade is not none %} · {{ eleitor.idade }} anos{% endif %}</div>
+                            <div class="text-muted small">{{ eleitor.telefone_exibicao or 'Sem telefone' }}</div>
+                        </div>
+                        <div class="d-flex gap-2 text-nowrap">
+                            {% if eleitor.whatsapp_link %}
+                            <a class="btn btn-sm btn-outline-secondary" href="{{ eleitor.whatsapp_link }}" target="_blank" rel="noopener noreferrer">💬 Enviar parabéns</a>
+                            {% endif %}
+                            <a class="btn btn-sm btn-outline-secondary" href="/eleitores/{{ eleitor.id }}">Ver</a>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="text-muted mb-0 p-3">🎂 Nenhum aniversariante hoje.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if cards.cadastradas_hoje or cards.proximos_compromissos %}
+<div class="row g-3 mt-1 align-items-start">
     {% if cards.cadastradas_hoje %}
     <div class="col-lg-6">
         <div class="card h-100">
@@ -203,40 +237,6 @@
                 </div>
                 {% else %}
                 <p class="text-muted mb-0 p-3">Nenhuma demanda cadastrada hoje ainda.</p>
-                {% endif %}
-            </div>
-        </div>
-    </div>
-    {% endif %}
-</div>
-{% endif %}
-
-{% if cards.aniversariantes or cards.proximos_compromissos %}
-<div class="row g-3 mt-1 align-items-start">
-    {% if cards.aniversariantes %}
-    <div class="col-lg-6">
-        <div class="card h-100">
-            <div class="card-header">🎂 Aniversariantes do dia</div>
-            <div class="card-body p-0">
-                {% if aniversariantes_hoje %}
-                <ul class="list-group list-group-flush">
-                    {% for eleitor in aniversariantes_hoje %}
-                    <li class="list-group-item d-flex justify-content-between align-items-center gap-2">
-                        <div>
-                            <div class="fw-semibold">{{ eleitor.nome }}{% if eleitor.idade is not none %} · {{ eleitor.idade }} anos{% endif %}</div>
-                            <div class="text-muted small">{{ eleitor.telefone_exibicao or 'Sem telefone' }}</div>
-                        </div>
-                        <div class="d-flex gap-2 text-nowrap">
-                            {% if eleitor.whatsapp_link %}
-                            <a class="btn btn-sm btn-outline-secondary" href="{{ eleitor.whatsapp_link }}" target="_blank" rel="noopener noreferrer">💬 Enviar parabéns</a>
-                            {% endif %}
-                            <a class="btn btn-sm btn-outline-secondary" href="/eleitores/{{ eleitor.id }}">Ver</a>
-                        </div>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="text-muted mb-0 p-3">🎂 Nenhum aniversariante hoje.</p>
                 {% endif %}
             </div>
         </div>
