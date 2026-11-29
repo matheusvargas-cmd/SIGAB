@@ -14,6 +14,7 @@ from app.core.database import Base, SessionLocal, engine
 from app.services.migration_service import MigrationService
 
 from app.modules.agenda.controller import router as agenda_router
+from app.modules.ajuda.controller import router as ajuda_router
 from app.modules.assinatura.controller import router as assinatura_router
 from app.modules.auth.controller import router as auth_router
 from app.modules.cadastro.controller import router as cadastro_router
@@ -192,3 +193,4 @@ app.include_router(superadmin_usuarios_router)
 app.include_router(jobs_router)
 app.include_router(cidadao_router)
 app.include_router(webhooks_router)
+app.include_router(ajuda_router)

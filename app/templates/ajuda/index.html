@@ -1,0 +1,387 @@
+{% extends 'shared/base.html' %}
+{% block conteudo %}
+<div class="ajuda-pagina">
+<style>
+/* Namespace .ajuda-pagina em tudo — nunca vaza pra fora desta tela nem
+   colide com o resto do app. Cores reaproveitadas das variáveis globais
+   já definidas em /static/css/style.css (--c360-*), sem inventar uma
+   paleta nova só pra esta página. */
+.ajuda-pagina .ajuda-busca{position:relative; max-width:480px; margin-bottom:20px;}
+.ajuda-pagina .ajuda-busca input{
+    width:100%; padding:10px 16px 10px 40px; border-radius:999px;
+    border:1px solid var(--c360-borda); font-size:.92rem;
+}
+.ajuda-pagina .ajuda-busca input:focus{
+    outline:2px solid var(--c360-azul-secundario); outline-offset:1px;
+}
+.ajuda-pagina .ajuda-busca svg{
+    position:absolute; left:14px; top:50%; transform:translateY(-50%);
+    color:var(--c360-cinza-texto); width:16px; height:16px; pointer-events:none;
+}
+.ajuda-pagina .ajuda-contagem{font-size:.8rem; color:var(--c360-cinza-texto); margin:-12px 0 16px;}
+
+.ajuda-pagina .ajuda-nav{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:28px;}
+.ajuda-pagina .ajuda-nav a{
+    display:inline-flex; align-items:center; gap:6px; padding:7px 14px; border-radius:999px;
+    border:1px solid var(--c360-borda); background:var(--c360-branco); color:var(--c360-cinza-texto);
+    text-decoration:none; font-size:.85rem; font-weight:500;
+}
+.ajuda-pagina .ajuda-nav a:hover{border-color:var(--c360-azul-secundario); color:var(--c360-azul-principal);}
+.ajuda-pagina .ajuda-nav a svg{width:14px; height:14px;}
+
+.ajuda-pagina .ajuda-secao{scroll-margin-top:84px; margin-bottom:32px;}
+.ajuda-pagina .ajuda-secao-cabecalho{display:flex; align-items:center; gap:12px; margin-bottom:6px;}
+.ajuda-pagina .ajuda-icone{
+    width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+    color:#fff; flex:none;
+}
+.ajuda-pagina .ajuda-secao h2{margin:0; font-size:1.2rem; color:var(--c360-azul-principal);}
+.ajuda-pagina .ajuda-secao-desc{color:var(--c360-cinza-texto); margin:0 0 14px; max-width:680px;}
+.ajuda-pagina .ajuda-tag{
+    display:inline-block; font-size:.68rem; font-weight:700; letter-spacing:.04em;
+    color:var(--c360-laranja); border:1px solid currentColor; border-radius:6px; padding:1px 7px;
+    margin-left:8px; vertical-align:middle; text-transform:uppercase;
+}
+
+.ajuda-pagina .ajuda-lista{display:flex; flex-direction:column; gap:8px;}
+.ajuda-pagina details.ajuda-item{
+    background:var(--c360-branco); border:1px solid var(--c360-borda); border-radius:12px; overflow:hidden;
+}
+.ajuda-pagina details.ajuda-item[hidden]{display:none;}
+.ajuda-pagina details.ajuda-item summary{
+    list-style:none; cursor:pointer; padding:13px 16px; display:flex; align-items:center;
+    gap:10px; font-weight:600; font-size:.92rem; color:var(--c360-azul-principal);
+}
+.ajuda-pagina details.ajuda-item summary::-webkit-details-marker{display:none;}
+.ajuda-pagina details.ajuda-item summary .ajuda-seta{
+    margin-left:auto; width:18px; height:18px; flex:none; color:var(--c360-cinza-texto);
+    transition:transform .15s ease;
+}
+.ajuda-pagina details.ajuda-item[open] summary .ajuda-seta{transform:rotate(180deg);}
+.ajuda-pagina details.ajuda-item .ajuda-resposta{padding:0 16px 15px 16px; color:var(--c360-cinza-texto); font-size:.9rem;}
+.ajuda-pagina details.ajuda-item .ajuda-resposta p{margin:0 0 8px;}
+.ajuda-pagina details.ajuda-item .ajuda-resposta p:last-child{margin-bottom:0;}
+.ajuda-pagina details.ajuda-item .ajuda-resposta code{
+    background:var(--c360-cinza-claro); border:1px solid var(--c360-borda); border-radius:5px;
+    padding:1px 6px; font-size:.84em; color:var(--c360-azul-principal); font-family:ui-monospace,Menlo,Consolas,monospace;
+}
+.ajuda-pagina .ajuda-sem-resultado{display:none; color:var(--c360-cinza-texto); font-size:.9rem;}
+.ajuda-pagina .ajuda-sem-resultado.mostrar{display:block;}
+</style>
+
+<p class="text-muted mb-4">
+    Perguntas comuns sobre cada parte do sistema, na mesma ordem do menu lateral. Use a busca abaixo
+    para encontrar uma dúvida rápido, ou clique num item para pular direto pra seção.
+</p>
+
+<div class="ajuda-busca">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.35-4.35"></path></svg>
+    <input type="text" id="ajuda-campo-busca" placeholder="Buscar uma dúvida (ex.: CEP, anexo, WhatsApp)…" autocomplete="off">
+</div>
+<div class="ajuda-contagem" id="ajuda-contagem-resultados"></div>
+
+<div class="ajuda-nav">
+    <a href="#ajuda-dashboard">Dashboard</a>
+    <a href="#ajuda-eleitores">Eleitores</a>
+    <a href="#ajuda-demandas">Demandas</a>
+    <a href="#ajuda-agenda">Agenda</a>
+    <a href="#ajuda-relatorios">Relatórios</a>
+    <a href="#ajuda-link-publico">Link público</a>
+    <a href="#ajuda-cadastros">Configurações</a>
+    <a href="#ajuda-minha-conta">Minha conta</a>
+</div>
+
+<section class="ajuda-secao" id="ajuda-dashboard">
+    <div class="ajuda-secao-cabecalho">
+        <div class="ajuda-icone" style="background:var(--c360-azul-principal);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg>
+        </div>
+        <h2>Dashboard</h2>
+    </div>
+    <p class="ajuda-secao-desc">A tela inicial do sistema: um resumo do que está acontecendo no gabinete hoje.</p>
+    <div class="ajuda-lista">
+        <details class="ajuda-item" open>
+            <summary>O que são os quatro números no topo?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Total de eleitores cadastrados, total de demandas, quantas estão pendentes (em aberto) e quantos compromissos existem na agenda de hoje. Clicar em qualquer um deles leva direto para a tela correspondente.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Dá para escolher quais blocos aparecem no Dashboard?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Sim, mas só o perfil <strong>ADMIN</strong> consegue mexer nisso, em <code>Configurações &gt; Personalização do Dashboard</code>. Dá para ligar ou desligar cada bloco (demandas urgentes, aniversariantes, próximos compromissos, bloco de notas, etc.) — cada gabinete escolhe o que faz sentido para o seu dia a dia.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Dá para deixar um card maior ou menor que os outros?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Sim. Na mesma tela (<code>Configurações &gt; Personalização do Dashboard</code>), cada card tem um seletor de tamanho: <strong>Compacto</strong>, <strong>Padrão</strong> ou <strong>Expandido</strong>. Dá pra dar mais destaque ao que o gabinete usa mais (ex.: deixar o Bloco de notas "Expandido") e encolher o que usa pouco. Em cards que sempre mostraram a lista inteira sem cortar nada (Próximos compromissos, Demandas cadastradas no dia, Demandas urgentes, etc.), só o "Compacto" muda alguma coisa — "Padrão" e "Expandido" continuam mostrando tudo.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>O que é o "Bloco de notas do gabinete"?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Um recado compartilhado por toda a equipe — qualquer pessoa autenticada pode escrever ou substituir o texto (não precisa ser ADMIN). O sistema sempre mostra quem fez a última alteração e quando, para dar transparência sem precisar de histórico separado.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como envio parabéns para um aniversariante?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>No card "Aniversariantes do dia", clique em <strong>Enviar parabéns</strong> — isso abre o WhatsApp Web (ou o aplicativo, no celular) já com a mensagem pronta para aquele eleitor. Você ainda pode editar o texto antes de mandar, e nada é enviado automaticamente pelo sistema.</p></div>
+        </details>
+    </div>
+</section>
+
+<section class="ajuda-secao" id="ajuda-eleitores">
+    <div class="ajuda-secao-cabecalho">
+        <div class="ajuda-icone" style="background:var(--c360-azul-secundario);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"></path></svg>
+        </div>
+        <h2>Eleitores</h2>
+    </div>
+    <p class="ajuda-secao-desc">O cadastro de todas as pessoas atendidas pelo gabinete.</p>
+    <div class="ajuda-lista">
+        <details class="ajuda-item" open>
+            <summary>Como cadastro um eleitor novo?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Menu <strong>Eleitores &gt; Novo eleitor</strong>. Só o nome é obrigatório — telefone, WhatsApp, e-mail, CPF, título de eleitor e endereço são opcionais, mas quanto mais completo, melhor para localizar depois.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>O endereço preenche sozinho quando digito o CEP?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Sim. No cadastro/edição do eleitor existe um campo de CEP — ao digitar os 8 números, Endereço, Bairro e Cidade são completados automaticamente. O CEP em si não fica salvo, ele só serve para essa busca. Se o CEP não for encontrado, é só preencher manualmente.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como busco um eleitor que já existe?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>A caixa de busca na lista de Eleitores aceita nome, apelido, título de eleitor, telefone, bairro ou cidade — não precisa ser o nome completo.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Tenho uma planilha de eleitores antiga, dá para importar?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Sim, em <strong>Eleitores &gt; Importar</strong>, enviando um arquivo CSV. O sistema mostra ao final quantos registros entraram, quantos já existiam e se algum deu erro.</p></div>
+        </details>
+    </div>
+</section>
+
+<section class="ajuda-secao" id="ajuda-demandas">
+    <div class="ajuda-secao-cabecalho">
+        <div class="ajuda-icone" style="background:var(--c360-verde);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4V3a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1"></path><path d="M9 11h6M9 15h6M9 19h3"></path></svg>
+        </div>
+        <h2>Demandas</h2>
+    </div>
+    <p class="ajuda-secao-desc">Toda solicitação, pedido ou atendimento que o gabinete precisa acompanhar até resolver.</p>
+    <div class="ajuda-lista">
+        <details class="ajuda-item" open>
+            <summary>Como registro uma demanda nova?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p><strong>Demandas &gt; Nova demanda.</strong> É obrigatório vincular um eleitor (buscar por nome ou título de eleitor) — se a pessoa ainda não tem cadastro, dá para cadastrar na hora, sem sair da tela.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>O que são categoria, status e prioridade?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p><strong>Categoria/Subcategoria</strong> organizam o assunto (ex.: Saúde &gt; Consulta). <strong>Status</strong> mostra em que pé está (Protocolado, A fazer, Em andamento, Concluído, etc.). <strong>Prioridade</strong> vai de Baixa a Urgente, e aparece destacada no Dashboard quando for Urgente.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como aviso o eleitor sobre o andamento da demanda?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Abrindo a demanda, o botão <strong>Enviar pelo WhatsApp</strong> já traz uma mensagem pronta com o protocolo e o status atual. O texto padrão dessa mensagem pode ser personalizado pelo ADMIN em <code>Configurações &gt; Mensagens do WhatsApp</code>.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como anexo o comprovante de protocolo (PDF ou foto)?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Primeiro salve a demanda normalmente — o botão de anexar não aparece no formulário de cadastro/edição, só depois. Na lista de Demandas, clique em <strong>Visualizar</strong> na linha dela; dentro da tela de detalhe tem a seção <strong>Anexos</strong>, com o botão "Anexar". Aceita PDF, JPEG, PNG ou WebP, até <strong>3 arquivos por demanda</strong> (5 MB cada). Cada anexo pode ser aberto para visualizar ou baixado com um clique.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Não encontro o botão de anexar, o que pode ser?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Ele só aparece <strong>dentro</strong> da demanda já salva (tela de "Visualizar"), nunca no formulário de cadastro ou edição — só é possível anexar um arquivo depois que a demanda já existe. Se você acabou de cadastrar uma demanda nova, volte para a lista e clique em "Visualizar" na linha dela.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como sei se uma demanda tem anexo, sem precisar abrir?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Na lista de Demandas existe a coluna <strong>Anexos</strong> — um tique verde indica que aquela demanda já tem pelo menos um arquivo anexado. Clicando no tique, vai direto para a seção de anexos daquela demanda.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>O que é uma demanda marcada como "PÚBLICA"?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>É uma demanda que o próprio cidadão registrou sozinho pelo <a href="#ajuda-link-publico">Link público</a> de atendimento, sem ninguém da equipe digitar por ele. Ela entra na lista normalmente, só com essa etiqueta para identificar a origem.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Dá para importar demandas antigas em lote?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Sim, em <strong>Demandas &gt; Importar Demandas</strong>, por CSV — útil para trazer o histórico de um sistema antigo.</p></div>
+        </details>
+    </div>
+</section>
+
+<section class="ajuda-secao" id="ajuda-agenda">
+    <div class="ajuda-secao-cabecalho">
+        <div class="ajuda-icone" style="background:#2f8f4e;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M3 10h18M8 3v4M16 3v4"></path></svg>
+        </div>
+        <h2>Agenda</h2>
+    </div>
+    <p class="ajuda-secao-desc">Os compromissos do gabinete: reuniões, visitas e retornos marcados.</p>
+    <div class="ajuda-lista">
+        <details class="ajuda-item" open>
+            <summary>Como marco um compromisso?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p><strong>Agenda &gt; Novo compromisso.</strong> Vincular um eleitor é opcional aqui (diferente de Demandas, que exige).</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Apareceu um compromisso que eu não criei, chamado "retorno ao eleitor" — o que é isso?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>É automático: quando uma demanda tem um prazo definido, o sistema cria (e mantém atualizado sozinho) um compromisso de retorno ao eleitor nessa data, para ninguém esquecer de dar um retorno. Se o prazo da demanda mudar, o compromisso muda junto.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como envio um compromisso para o Google Agenda?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Abra o compromisso (botão "Visualizar") e clique em <strong>Enviar pro Google Agenda</strong>. Antes disso, um ADMIN precisa ter conectado a conta Google do gabinete uma única vez, em <code>Configurações &gt; Google Agenda</code> — essa conexão vale para toda a equipe, não precisa repetir por pessoa.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Se eu clicar de novo em "Enviar", cria um evento duplicado no Google?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Não. Da segunda vez em diante o botão vira <strong>Atualizar no Google Agenda</strong> e atualiza o mesmo evento, nunca cria outro.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Não encontro o botão de enviar pro Google Agenda, o que pode ser?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Ele só aparece <strong>dentro</strong> de um compromisso específico (depois de clicar em "Visualizar" na lista), não na lista em si. Se mesmo assim não aparecer, é porque o gabinete ainda não conectou a conta Google — nesse caso o sistema mostra um aviso com o link para conectar, no lugar do botão.</p></div>
+        </details>
+    </div>
+</section>
+
+<section class="ajuda-secao" id="ajuda-relatorios">
+    <div class="ajuda-secao-cabecalho">
+        <div class="ajuda-icone" style="background:#5b4fc9;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="4" y="12" width="4" height="8" rx="1"></rect><rect x="10" y="7" width="4" height="13" rx="1"></rect><rect x="16" y="3" width="4" height="17" rx="1"></rect></svg>
+        </div>
+        <h2>Relatórios</h2>
+    </div>
+    <p class="ajuda-secao-desc">Visões agrupadas dos dados do gabinete, prontas para analisar ou exportar.</p>
+    <div class="ajuda-lista">
+        <details class="ajuda-item" open>
+            <summary>Quais relatórios existem hoje?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Demandas por status, Demandas por categoria, Demandas por período, Demandas por eleitor, Eleitores por bairro e Compromissos por período. Todos ficam no menu <strong>Relatórios</strong>.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Dá para baixar os dados de um relatório?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Sim, cada relatório tem seu próprio botão de exportar/baixar o resultado filtrado.</p></div>
+        </details>
+    </div>
+</section>
+
+<section class="ajuda-secao" id="ajuda-link-publico">
+    <div class="ajuda-secao-cabecalho">
+        <div class="ajuda-icone" style="background:#b23a7a;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><rect x="4" y="4" width="6" height="6" rx="1"></rect><rect x="14" y="4" width="6" height="6" rx="1"></rect><rect x="4" y="14" width="6" height="6" rx="1"></rect><path d="M14 14h3v3h-3zM20 14v3M17 20h3"></path></svg>
+        </div>
+        <h2>Link público</h2>
+    </div>
+    <p class="ajuda-secao-desc">O endereço que o gabinete divulga para qualquer cidadão pedir atendimento sozinho, sem precisar de login.</p>
+    <div class="ajuda-lista">
+        <details class="ajuda-item" open>
+            <summary>Onde encontro o link e o QR Code do meu gabinete?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Menu <strong>Link público</strong>. O link não muda nunca, então pode ser divulgado em redes sociais, cartões ou placas sem medo de ficar desatualizado. O QR Code pode ser baixado em PNG.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>O cidadão precisa preencher tudo na mão?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Não necessariamente. Se o CPF já tiver cadastro no gabinete, os dados da pessoa preenchem sozinhos. O CEP também completa o endereço automaticamente, igual ao cadastro interno de eleitores.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Onde aparecem as solicitações feitas pelo link público?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Em <strong>Demandas</strong>, junto com as demais, só que marcadas com a etiqueta <strong>PÚBLICA</strong>. A equipe analisa e dá andamento normalmente a partir daí.</p></div>
+        </details>
+    </div>
+</section>
+
+<section class="ajuda-secao" id="ajuda-cadastros">
+    <div class="ajuda-secao-cabecalho">
+        <div class="ajuda-icone" style="background:var(--c360-laranja);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </div>
+        <h2>Configurações <span class="ajuda-tag">Só ADMIN</span></h2>
+    </div>
+    <p class="ajuda-secao-desc">Configurações administrativas do gabinete — só aparece no menu de quem tem perfil ADMIN.</p>
+    <div class="ajuda-lista">
+        <details class="ajuda-item" open>
+            <summary>Categorias e Subcategorias — para que servem?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Organizam o assunto das demandas (ex.: categoria "Saúde" com subcategorias "Consulta", "Exame"). Dá para criar, editar e desativar categorias sem apagar o histórico das demandas que já usam elas.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Usuários — como cadastro alguém da equipe?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Em <strong>Configurações &gt; Usuários</strong>, cria o acesso definindo nome, e-mail, senha inicial e o <strong>perfil</strong> (ADMIN, Vereador ou Assessor). Dá para redefinir a senha de alguém ou desativar o acesso a qualquer momento, sem apagar o histórico do que essa pessoa já registrou.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>O que muda entre os perfis ADMIN, Vereador e Assessor?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Todos usam Eleitores, Demandas e Agenda normalmente no dia a dia. Só o <strong>ADMIN</strong> enxerga e mexe no menu Configurações (categorias, usuários, personalização, integrações).</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Gabinete — o que tem nessa tela?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Os dados gerais do próprio gabinete (nome, responsável, e-mail institucional usado no e-mail diário automático).</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como conecto o Google Agenda?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Em <strong>Configurações &gt; Google Agenda</strong>, clique em "Conectar com o Google" e faça login com a conta que vai receber os compromissos — essa conexão é única para o gabinete inteiro, qualquer pessoa da equipe pode enviar compromissos depois. Para desconectar ou trocar de conta, use o botão "Desconectar" na mesma tela.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como personalizo as mensagens de WhatsApp?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Em <strong>Configurações &gt; Mensagens do WhatsApp</strong> dá para reescrever o texto padrão de aniversário e de andamento de demanda, usando marcadores como <code>{nome}</code>, <code>{protocolo}</code> e <code>{status}</code>, que são substituídos automaticamente pelos dados de cada eleitor/demanda. A tela mostra uma prévia ao vivo, e tem um botão para voltar ao texto padrão a qualquer momento.</p></div>
+        </details>
+    </div>
+</section>
+
+<section class="ajuda-secao" id="ajuda-minha-conta">
+    <div class="ajuda-secao-cabecalho">
+        <div class="ajuda-icone" style="background:var(--c360-cinza-texto);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"></path></svg>
+        </div>
+        <h2>Minha conta</h2>
+    </div>
+    <p class="ajuda-secao-desc">Ajustes do seu próprio acesso, disponíveis clicando na sua inicial no canto superior direito.</p>
+    <div class="ajuda-lista">
+        <details class="ajuda-item" open>
+            <summary>Pertenço a mais de um gabinete, como troco entre eles?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Clique no círculo com sua inicial (canto superior direito) e escolha <strong>Trocar gabinete</strong>.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Como troco minha senha?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Mesmo menu do usuário &gt; <strong>Alterar senha</strong>.</p></div>
+        </details>
+        <details class="ajuda-item">
+            <summary>Esqueci minha senha e não consigo entrar, e agora?<svg class="ajuda-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg></summary>
+            <div class="ajuda-resposta"><p>Na própria tela de login tem o link <strong>"Esqueci minha senha"</strong>. Chega um e-mail com um link para cadastrar uma senha nova.</p></div>
+        </details>
+    </div>
+</section>
+
+<p class="ajuda-sem-resultado" id="ajuda-sem-resultado">Nenhuma dúvida encontrada para essa busca. Tente outra palavra.</p>
+</div>
+
+<script>
+(function(){
+    var campoBusca = document.getElementById('ajuda-campo-busca');
+    var contagem = document.getElementById('ajuda-contagem-resultados');
+    var semResultado = document.getElementById('ajuda-sem-resultado');
+    var todosItens = Array.prototype.slice.call(document.querySelectorAll('details.ajuda-item'));
+    var todasSecoes = Array.prototype.slice.call(document.querySelectorAll('section.ajuda-secao'));
+
+    function normalizar(texto){
+        return (texto || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    }
+
+    function filtrar(){
+        var termo = normalizar(campoBusca.value.trim());
+        var totalVisivel = 0;
+
+        if (!termo){
+            todosItens.forEach(function(item){
+                item.hidden = false;
+                item.open = item.hasAttribute('data-aberto-padrao');
+            });
+            todasSecoes.forEach(function(s){ s.hidden = false; });
+            contagem.textContent = '';
+            semResultado.classList.remove('mostrar');
+            return;
+        }
+
+        todasSecoes.forEach(function(secao){
+            var itens = Array.prototype.slice.call(secao.querySelectorAll('details.ajuda-item'));
+            var algumVisivel = false;
+            itens.forEach(function(item){
+                var texto = normalizar(item.textContent);
+                var combina = texto.indexOf(termo) !== -1;
+                item.hidden = !combina;
+                if (combina){ item.open = true; algumVisivel = true; totalVisivel++; }
+            });
+            secao.hidden = !algumVisivel;
+        });
+
+        contagem.textContent = totalVisivel + (totalVisivel === 1 ? ' resultado' : ' resultados');
+        semResultado.classList.toggle('mostrar', totalVisivel === 0);
+    }
+
+    todosItens.forEach(function(item){
+        if (item.open) item.setAttribute('data-aberto-padrao', '1');
+    });
+
+    campoBusca.addEventListener('input', filtrar);
+})();
+</script>
+{% endblock %}
