@@ -80,19 +80,23 @@ app = FastAPI(title=APP_NAME, debug=settings.debug and settings.ambiente == "loc
 
 # Sessão assinada (itsdangerous) via cookie — guarda só usuario_id/gabinete_id,
 # nunca dado sensível nem perfil (perfil é sempre revalidado no banco a cada
-# requisição, ver app/core/contexto.py). SameSite=strict é a defesa contra
-# CSRF adotada nesta fase: como o app é 100% servido pelo próprio backend
-# (sem formulário de terceiro submetendo para o SIGAB), um cookie que nunca
-# acompanha requisição cross-site elimina o CSRF por definição, sem precisar
-# de token sincronizador espalhado por cada formulário. O único custo é um
-# link direto de fora exigir novo login mesmo para GET — aceitável para uma
-# ferramenta interna de gabinete.
+# requisição, ver app/core/contexto.py). SameSite=lax é a defesa contra CSRF
+# adotada: como o app é 100% servido pelo próprio backend (sem formulário de
+# terceiro submetendo para o SIGAB) e toda ação que muda estado usa POST,
+# Lax já elimina o CSRF na prática — um cookie Lax nunca acompanha POST
+# cross-site, só navegação de topo via GET/link, que neste app nunca muda
+# estado sozinha. Era SameSite=strict até a integração com o Google Agenda
+# expor o custo real desse modo: o redirecionamento final do OAuth do
+# Google (GET cross-site, de accounts.google.com para o nosso callback) não
+# carregava o cookie de sessão sob Strict, e o ADMIN caía de volta no
+# /login sem a conta ficar vinculada — Lax resolve isso sem abrir mão da
+# proteção contra CSRF.
 app.add_middleware(
     SessionMiddleware,
     secret_key=settings.secret_key,
     session_cookie="sigab_session",
     max_age=settings.sessao_max_idade_segundos,
-    same_site="strict",
+    same_site="lax",
     https_only=settings.cookie_secure,
 )
 
