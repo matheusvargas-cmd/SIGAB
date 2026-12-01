@@ -47,6 +47,7 @@
                         <th>Local</th>
                         <th>Responsável</th>
                         <th>Status</th>
+                        <th class="text-center">Google Agenda</th>
                         <th class="text-end pe-3">Ações</th>
                     </tr>
                 </thead>
@@ -69,6 +70,15 @@
                         <td>{{ compromisso.local or '-' }}</td>
                         <td>{{ compromisso.responsavel or '-' }}</td>
                         <td><span class="badge {{ status_classes.get(compromisso.status, 'text-bg-secondary') }}">{{ compromisso.status or 'Agendado' }}</span></td>
+                        <td class="text-center">
+                            {% if compromisso.google_calendar_event_id %}
+                            <a href="/agenda/{{ compromisso.id }}" class="text-success" title="Enviado para o Google Agenda — clique para ver">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M20 6 9 17l-5-5"></path></svg>
+                            </a>
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
                         <td class="text-end pe-3 text-nowrap">
                             <a class="btn btn-sm btn-outline-secondary" href="/agenda/{{ compromisso.id }}">Visualizar</a>
                             <a class="btn btn-sm btn-outline-primary" href="/agenda/{{ compromisso.id }}/editar">Editar</a>
@@ -78,7 +88,7 @@
                         </td>
                     </tr>
                     {% else %}
-                    <tr><td class="text-center text-muted py-4" colspan="7">Nenhum compromisso encontrado.</td></tr>
+                    <tr><td class="text-center text-muted py-4" colspan="8">Nenhum compromisso encontrado.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

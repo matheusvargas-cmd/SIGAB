@@ -268,7 +268,7 @@ def criar(
     contexto: ContextoSessao = Depends(obter_contexto_atual),
 ):
     try:
-        AgendaService.criar(
+        compromisso_criado = AgendaService.criar(
             db,
             contexto.gabinete_id,
             titulo,
@@ -308,6 +308,17 @@ def criar(
                 **_opcoes_formulario(db),
             },
             status_code=400,
+        )
+    # Gabinete com Google Agenda conectado: em vez de já voltar pra lista,
+    # pergunta na hora se quer mandar esse compromisso pro Google Agenda —
+    # evita o usuário ter que ir até a listagem e abrir o compromisso de
+    # novo só pra clicar em "Enviar pro Google Agenda". Sem conexão, não
+    # há nada pra oferecer: mantém o fluxo de sempre.
+    if contexto.gabinete.google_calendar_conectado:
+        return templates.TemplateResponse(
+            request=request,
+            name="agenda/confirmar_google.html",
+            context={"titulo": "Compromisso cadastrado", "compromisso": compromisso_criado},
         )
     return flash_message("Compromisso cadastrado.", "success")
 
