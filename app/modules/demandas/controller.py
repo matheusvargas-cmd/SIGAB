@@ -160,6 +160,7 @@ def listar(
     status: str = "",
     atrasada: bool = False,
     prioridade: str = "",
+    prazo_proximo: bool = False,
     ordenar_por: str = "",
     ordenar_direcao: str = "asc",
     db: Session = Depends(get_db),
@@ -185,6 +186,7 @@ def listar(
         ordenar_por=ordenar_por or None,
         ordenar_direcao=ordenar_direcao,
         prioridade=prioridade_filtro or None,
+        prazo_proximo=prazo_proximo,
     )
     # Situação "atrasada" nunca é lida do banco — sempre recalculada aqui
     # a partir da data de hoje (DemandaService.calcular_atraso), a mesma
@@ -208,6 +210,7 @@ def listar(
             "status_filtro": status_filtro,
             "atrasada_filtro": atrasada,
             "prioridade_filtro": prioridade_filtro,
+            "prazo_proximo_filtro": prazo_proximo,
             "ordenar_por": ordenar_por,
             "ordenar_direcao": ordenar_direcao,
             "status_opcoes": STATUS_OPCOES,
@@ -410,7 +413,12 @@ def criar(
 
 
 def _descricao_filtro(
-    pesquisa: str, origem_filtro: str, status_filtro: str, atrasada: bool, prioridade_filtro: str = ""
+    pesquisa: str,
+    origem_filtro: str,
+    status_filtro: str,
+    atrasada: bool,
+    prioridade_filtro: str = "",
+    prazo_proximo: bool = False,
 ) -> str:
     """Texto legível do filtro aplicado, exibido no cabeçalho do relatório
     impresso (app/templates/demandas/imprimir.html) — nunca a query string
@@ -426,6 +434,8 @@ def _descricao_filtro(
         partes.append(f"prioridade: {prioridade_filtro}")
     if atrasada:
         partes.append("apenas demandas atrasadas")
+    if prazo_proximo:
+        partes.append("com prazo nos próximos 7 dias")
     if pesquisa.strip():
         partes.append(f'pesquisa: "{pesquisa.strip()}"')
     return "; ".join(partes) if partes else "Todas as demandas"
@@ -439,6 +449,7 @@ def imprimir(
     status: str = "",
     atrasada: bool = False,
     prioridade: str = "",
+    prazo_proximo: bool = False,
     ordenar_por: str = "",
     ordenar_direcao: str = "asc",
     db: Session = Depends(get_db),
@@ -464,6 +475,7 @@ def imprimir(
         ordenar_por=ordenar_por or None,
         ordenar_direcao=ordenar_direcao,
         prioridade=prioridade_filtro or None,
+        prazo_proximo=prazo_proximo,
     )
     for demanda in demandas:
         demanda.dias_atraso = DemandaService.calcular_atraso(demanda, hoje)
@@ -476,7 +488,7 @@ def imprimir(
             "total": len(demandas),
             "gerado_em": datetime.now(),
             "descricao_filtro": _descricao_filtro(
-                pesquisa, origem_filtro, status_filtro, atrasada, prioridade_filtro
+                pesquisa, origem_filtro, status_filtro, atrasada, prioridade_filtro, prazo_proximo
             ),
         },
     )

@@ -112,6 +112,7 @@ class DemandaService:
         status: str | None,
         atrasada: bool,
         prioridade: str | None = None,
+        prazo_proximo: bool = False,
     ):
         """Monta a base de `select(Demanda)` com todos os filtros da tela
         de demandas aplicados (gabinete, origem, status, atrasada,
@@ -159,6 +160,22 @@ class DemandaService:
                 )
             )
 
+        # Mesmo critério de contar_prazo_proximo() — nunca um status
+        # gravado, sempre prazo dentro da janela de 7 dias e demanda ainda
+        # não finalizada, calculado no banco para conviver com
+        # paginação/ordenação sem uma segunda fonte de verdade.
+        if prazo_proximo:
+            hoje = date.today()
+            limite = hoje + timedelta(days=7)
+            consulta = consulta.where(
+                and_(
+                    Demanda.prazo.isnot(None),
+                    Demanda.prazo >= hoje,
+                    Demanda.prazo <= limite,
+                    Demanda.status.notin_(STATUS_FINALIZADOS),
+                )
+            )
+
         if pesquisa and pesquisa.strip():
             termo = f"%{normalizar(pesquisa.strip())}%"
             consulta = consulta.where(
@@ -201,9 +218,10 @@ class DemandaService:
         ordenar_por: str | None = None,
         ordenar_direcao: str = "asc",
         prioridade: str | None = None,
+        prazo_proximo: bool = False,
     ) -> tuple[list[Demanda], int, int]:
         consulta = DemandaService._consulta_filtrada(
-            gabinete_id, pesquisa, origem, status, atrasada, prioridade
+            gabinete_id, pesquisa, origem, status, atrasada, prioridade, prazo_proximo
         )
         total_registros = db.scalar(
             select(func.count()).select_from(consulta.with_only_columns(Demanda.id).subquery())
@@ -227,6 +245,7 @@ class DemandaService:
         ordenar_por: str | None = None,
         ordenar_direcao: str = "asc",
         prioridade: str | None = None,
+        prazo_proximo: bool = False,
     ) -> list[Demanda]:
         """Mesmos filtros e mesma ordenação de listar() (reaproveita
         _consulta_filtrada/_ordenar — nunca uma segunda implementação que
@@ -235,7 +254,7 @@ class DemandaService:
         precisa do conjunto completo que corresponde ao filtro, nunca
         apenas a página exibida na tela."""
         consulta = DemandaService._consulta_filtrada(
-            gabinete_id, pesquisa, origem, status, atrasada, prioridade
+            gabinete_id, pesquisa, origem, status, atrasada, prioridade, prazo_proximo
         )
         consulta = DemandaService._ordenar(consulta, ordenar_por, ordenar_direcao)
         return list(db.scalars(consulta).unique().all())

@@ -154,9 +154,11 @@
                     </li>
                     {% endif %}
                     {% if demandas_prazo_proximo %}
-                    <li class="d-flex justify-content-between align-items-center py-2">
-                        <span>📅 Prazo nos próximos 7 dias</span>
-                        <span class="fw-semibold">{{ demandas_prazo_proximo }}</span>
+                    <li class="py-2">
+                        <a class="d-flex justify-content-between align-items-center text-decoration-none text-dark" href="/demandas?prazo_proximo=1">
+                            <span>📅 Prazo nos próximos 7 dias</span>
+                            <span class="fw-semibold">{{ demandas_prazo_proximo }}</span>
+                        </a>
                     </li>
                     {% endif %}
                 </ul>
