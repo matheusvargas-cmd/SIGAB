@@ -199,6 +199,11 @@
   width: 100%;
 }
 
+.l-btn--compacto {
+  padding: 9px 18px;
+  font-size: 0.88rem;
+}
+
 /* ---------- Header ---------- */
 
 .l-header {
@@ -250,16 +255,6 @@
   display: flex;
   align-items: center;
   gap: 14px;
-}
-
-.l-header-entrar {
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 0.9rem;
-  font-weight: 600;
-}
-
-.l-header-entrar:hover {
-  color: var(--l-branco);
 }
 
 .l-menu-toggle {
