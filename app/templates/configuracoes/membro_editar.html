@@ -28,9 +28,6 @@
                     <option value="{{ opcao }}" {% if membro.perfil == opcao %}selected{% endif %}>{{ opcao }}</option>
                     {% endfor %}
                 </select>
-                {% if membro.perfil != 'ADMIN' %}
-                <div class="form-text">O perfil ADMIN não é atribuído por aqui.</div>
-                {% endif %}
             </div>
             <div class="col-md-6 d-flex align-items-end">
                 <div class="form-check">

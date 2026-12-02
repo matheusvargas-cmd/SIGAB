@@ -10,7 +10,7 @@ from app.core.contexto import ContextoSessao, exigir_perfil
 from app.core.database import get_db
 from app.core.flash import codificar_flash, decodificar_flash
 from app.models.membro_gabinete import PERFIS_OPCOES
-from app.services.usuario_service import PERFIS_ATRIBUIVEIS_PELA_UI, UsuarioService
+from app.services.usuario_service import UsuarioService
 
 router = APIRouter(prefix="/configuracoes/usuarios", tags=["Cadastros"])
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
@@ -66,7 +66,7 @@ def novo(
         context={
             "titulo": "Novo usuário",
             "usuario_preenchido": SimpleNamespace(nome="", email=email, perfil="ASSESSOR"),
-            "perfis_opcoes": PERFIS_ATRIBUIVEIS_PELA_UI,
+            "perfis_opcoes": PERFIS_OPCOES,
         },
     )
 
@@ -98,7 +98,7 @@ def criar(
             context={
                 "titulo": "Novo usuário",
                 "usuario_preenchido": SimpleNamespace(nome=nome, email=email, perfil=perfil),
-                "perfis_opcoes": PERFIS_ATRIBUIVEIS_PELA_UI,
+                "perfis_opcoes": PERFIS_OPCOES,
                 "erro": erro,
             },
             status_code=400,
@@ -151,7 +151,7 @@ def adicionar_buscar(
         context={
             "titulo": "Confirmar vínculo",
             "usuario_encontrado": usuario,
-            "perfis_opcoes": PERFIS_ATRIBUIVEIS_PELA_UI,
+            "perfis_opcoes": PERFIS_OPCOES,
         },
     )
 
@@ -174,7 +174,7 @@ def adicionar_confirmar(
             context={
                 "titulo": "Confirmar vínculo",
                 "usuario_encontrado": usuario,
-                "perfis_opcoes": PERFIS_ATRIBUIVEIS_PELA_UI,
+                "perfis_opcoes": PERFIS_OPCOES,
                 "erro": str(error),
             },
             status_code=400,
@@ -193,14 +193,13 @@ def editar(
     if membro is None:
         return flash_message("/configuracoes/usuarios", "Usuário não encontrado neste gabinete.")
 
-    perfis_opcoes = PERFIS_OPCOES if membro.perfil == "ADMIN" else PERFIS_ATRIBUIVEIS_PELA_UI
     return templates.TemplateResponse(
         request=request,
         name="configuracoes/membro_editar.html",
         context={
             "titulo": "Editar usuário",
             "membro": membro,
-            "perfis_opcoes": perfis_opcoes,
+            "perfis_opcoes": PERFIS_OPCOES,
             "eh_o_proprio": membro.usuario_id == contexto.usuario.id,
         },
     )
@@ -222,14 +221,13 @@ def atualizar(
     try:
         UsuarioService.atualizar_membro(db, contexto.gabinete_id, membro, perfil, ativo)
     except ValueError as error:
-        perfis_opcoes = PERFIS_OPCOES if membro.perfil == "ADMIN" else PERFIS_ATRIBUIVEIS_PELA_UI
         return templates.TemplateResponse(
             request=request,
             name="configuracoes/membro_editar.html",
             context={
                 "titulo": "Editar usuário",
                 "membro": membro,
-                "perfis_opcoes": perfis_opcoes,
+                "perfis_opcoes": PERFIS_OPCOES,
                 "eh_o_proprio": membro.usuario_id == contexto.usuario.id,
                 "erro": str(error),
             },

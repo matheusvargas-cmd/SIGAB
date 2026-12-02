@@ -8,12 +8,11 @@ from app.models.usuario import Usuario
 NOME_MINIMO_CARACTERES = 2
 SENHA_MINIMO_CARACTERES = 8
 
-# O perfil ADMIN nunca é atribuído pela interface normal — só existe via
-# scripts/criar_primeiro_admin.py (bootstrap) ou gestão direta no banco.
-# Isso vale tanto para criar um membro quanto para editar um já existente
-# (ver _validar_escalada em atualizar_membro): a UI nunca oferece "ADMIN"
-# como opção para promover alguém que ainda não é.
-PERFIS_ATRIBUIVEIS_PELA_UI = ["VEREADOR", "ASSESSOR"]
+# Um gabinete pode ter quantos ADMINs precisar — não existe "ADMIN
+# exclusivo". Conceder o perfil ADMIN pela interface normal só é possível
+# para quem já é ADMIN (toda rota deste módulo exige _exigir_admin), então
+# a escalada de privilégio já está contida: ninguém que não seja ADMIN
+# consegue promover a si mesmo ou a outra pessoa.
 
 
 class UsuarioService:
@@ -113,7 +112,7 @@ class UsuarioService:
     def criar_usuario_e_membro(
         db: Session, gabinete_id: int, nome: str, email: str, senha: str, perfil: str
     ) -> MembroGabinete:
-        if perfil not in PERFIS_ATRIBUIVEIS_PELA_UI:
+        if perfil not in PERFIS_OPCOES:
             raise ValueError("Perfil inválido.")
 
         usuario = UsuarioService._criar_usuario_com_senha(db, nome, email, senha)
@@ -129,13 +128,13 @@ class UsuarioService:
         db: Session, gabinete_id: int, nome: str, email: str, senha: str, perfil: str
     ) -> MembroGabinete:
         """Só para rotas /superadmin (Depends(exigir_superadmin)) — mesma
-        validação/hash de criar_usuario_e_membro, mas sem a restrição de
-        PERFIS_ATRIBUIVEIS_PELA_UI: o SUPERADMIN pode atribuir ADMIN
-        diretamente (um gabinete pode ter vários ADMINs simultâneos — não
-        existe "ADMIN exclusivo"). "SUPERADMIN" nunca é um valor aceito
-        aqui: não é um perfil de MembroGabinete, é o campo separado
-        Usuario.super_admin (promovido só pelo mecanismo de bootstrap
-        próprio), e este formulário nunca oferece essa opção."""
+        validação/hash de criar_usuario_e_membro, mantida como método
+        separado porque atua sobre QUALQUER gabinete_id (o SUPERADMIN
+        não está confinado ao próprio gabinete, ao contrário de um ADMIN
+        comum). "SUPERADMIN" nunca é um valor aceito aqui: não é um
+        perfil de MembroGabinete, é o campo separado Usuario.super_admin
+        (promovido só pelo mecanismo de bootstrap próprio), e este
+        formulário nunca oferece essa opção."""
         if perfil not in PERFIS_OPCOES:
             raise ValueError("Perfil inválido.")
 
@@ -156,7 +155,7 @@ class UsuarioService:
         # tela só carrega o e-mail de volta, exatamente para que este
         # método seja a única fonte de verdade sobre qual conta está sendo
         # vinculada, sem depender de um ID que o cliente poderia adulterar.
-        if perfil not in PERFIS_ATRIBUIVEIS_PELA_UI:
+        if perfil not in PERFIS_OPCOES:
             raise ValueError("Perfil inválido.")
 
         usuario = UsuarioService.buscar_usuario_por_email(db, email)
@@ -183,10 +182,6 @@ class UsuarioService:
     ) -> MembroGabinete:
         if perfil not in PERFIS_OPCOES:
             raise ValueError("Perfil inválido.")
-        if perfil == "ADMIN" and membro.perfil != "ADMIN":
-            # Escalada de privilégio: só quem já é ADMIN continua ADMIN por
-            # aqui — ninguém é promovido a ADMIN pela interface.
-            raise ValueError("O perfil ADMIN não pode ser concedido pela interface.")
 
         vai_perder_admin_ativo = membro.perfil == "ADMIN" and (perfil != "ADMIN" or not ativo)
         if vai_perder_admin_ativo:
@@ -204,13 +199,13 @@ class UsuarioService:
     def atualizar_membro_superadmin(
         db: Session, gabinete_id: int, membro: MembroGabinete, nome: str, email: str, perfil: str, ativo: bool
     ) -> MembroGabinete:
-        """Só para rotas /superadmin — diferente de atualizar_membro()
-        (tela do ADMIN comum, que só edita perfil/ativo e nunca promove a
-        ADMIN): aqui o SUPERADMIN também pode editar nome/e-mail do
-        Usuario e promover/rebaixar livremente entre ADMIN/VEREADOR/
-        ASSESSOR. Mantém a mesma trava de não deixar o gabinete sem
-        nenhum ADMIN ativo — mesmo o SUPERADMIN precisa promover outra
-        pessoa antes de rebaixar/desativar o último."""
+        """Só para rotas /superadmin — diferente de atualizar_membro() (tela
+        do ADMIN comum, que só edita perfil/ativo do vínculo): aqui o
+        SUPERADMIN também edita nome/e-mail do Usuario em si. Ambos podem
+        promover/rebaixar livremente entre ADMIN/VEREADOR/ASSESSOR, e
+        ambos mantêm a mesma trava de não deixar o gabinete sem nenhum
+        ADMIN ativo — mesmo o SUPERADMIN precisa promover outra pessoa
+        antes de rebaixar/desativar o último."""
         nome_normalizado = (nome or "").strip()
         if len(nome_normalizado) < NOME_MINIMO_CARACTERES:
             raise ValueError("Nome inválido.")
